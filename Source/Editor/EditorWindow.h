@@ -41,8 +41,8 @@ public:
 protected:
     virtual void DrawContent() {}
 
-    std::string      m_name;                // is unique, ImGui uses it as ID
-    bool             m_visible;             // if false, the window is not drawn (but still exists in the list)
-    bool             m_listedInViewMenu;    // if false, the window is not listed in the View menu (e.g. About is in Help)
+    std::string m_name;       
+    bool m_visible;           
+    bool m_listedInViewMenu;  
     ImGuiWindowFlags m_flags = ImGuiWindowFlags_None;
 };

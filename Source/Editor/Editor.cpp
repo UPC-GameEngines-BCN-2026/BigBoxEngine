@@ -6,6 +6,7 @@
 
 #include "Core/JsonUtils.h"
 #include "Editor/Windows/AboutWindow.h"
+#include "Editor/Windows/ConfigurationWindow.h"
 #include "Editor/Windows/DemoWindow.h"
 #include "Editor/Windows/DummyWindow.h"
 
@@ -13,8 +14,10 @@ static const char* ENGINE_INFO_PATH = "Data/Config/engine.json";
 static const char* HELP_MENU_PATH   = "Data/Config/help_menu.json";
 static const int   DUMMY_WINDOWS    = 3;
 
-bool Editor::Init(SDL_Window* window, SDL_GLContext glContext, const char* glslVersion)
+bool Editor::Init(const EngineContext& context, const char* glslVersion)
 {
+    m_context = context;
+
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
 
@@ -24,7 +27,7 @@ bool Editor::Init(SDL_Window* window, SDL_GLContext glContext, const char* glslV
 
     ImGui::StyleColorsDark();
 
-    if (!ImGui_ImplSDL3_InitForOpenGL(window, glContext))
+    if (!ImGui_ImplSDL3_InitForOpenGL(m_context.window, m_context.glContext))
         return false;
     if (!ImGui_ImplOpenGL3_Init(glslVersion))
         return false;
@@ -32,7 +35,7 @@ bool Editor::Init(SDL_Window* window, SDL_GLContext glContext, const char* glslV
 
     if (!LoadEngineInfo(ENGINE_INFO_PATH, m_engineInfo))
         SDL_Log("Using default engine information");
-    SDL_SetWindowTitle(window, m_engineInfo.name.c_str());
+    SDL_SetWindowTitle(m_context.window, m_engineInfo.name.c_str());
 
     if (!LoadHelpMenu(HELP_MENU_PATH))
     {
@@ -42,6 +45,7 @@ bool Editor::Init(SDL_Window* window, SDL_GLContext glContext, const char* glslV
         m_helpItems.push_back(about);
     }
 
+    AddWindow<ConfigurationWindow>(m_context, m_engineInfo);
     AddWindow<DemoWindow>();
     for (int i = 1; i <= DUMMY_WINDOWS; ++i)
         AddWindow<DummyWindow>("Dummy Window " + std::to_string(i));
@@ -73,7 +77,7 @@ bool Editor::LoadHelpMenu(const char* path)
         item.action    = JsonUtils::GetString(entry, "action");
 
         if (!item.separator && item.label.empty())
-			continue; // skip invalid entries
+            continue; // skip invalid entries
 
         m_helpItems.push_back(item);
     }
@@ -109,7 +113,7 @@ void Editor::Render()
 
 void Editor::Shutdown()
 {
-    m_windows.clear();
+    m_windows.clear();   // destroys ConfigurationWindow -> releases the DXGI adapter
     m_aboutWindow = nullptr;
 
     ImGui_ImplOpenGL3_Shutdown();
@@ -182,11 +186,11 @@ void Editor::DrawHelpMenu()
                 else if (!item.url.empty())
                 {
                     if (!SDL_OpenURL(item.url.c_str()))
-                        SDL_Log("No se pudo abrir '%s': %s", item.url.c_str(), SDL_GetError());
+                        SDL_Log("Could not open '%s': %s", item.url.c_str(), SDL_GetError());
                 }
                 else if (!item.action.empty())
                 {
-                    SDL_Log("Accion de Help desconocida: '%s'", item.action.c_str());
+                    SDL_Log("Unknown Help action: '%s'", item.action.c_str());
                 }
             }
         }
