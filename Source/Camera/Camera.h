@@ -11,6 +11,7 @@ public:
     glm::mat4 GetProjectionMatrix() const;
 
     void SetPosition(const glm::vec3& position);
+	void SetSize(float width, float height);
 
 private:
     glm::vec3 m_position;

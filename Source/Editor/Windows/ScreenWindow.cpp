@@ -11,9 +11,13 @@ ScreenWindow::ScreenWindow()
 {
 	m_camera = new Camera(800, 600);
 	m_cube = new Cube();
+	m_sphere = new Sphere();
 	
 	m_cube->SetPosition(
 		glm::vec3(0.0f, 0.0f, 0.0f)
+	);
+	m_sphere->SetPosition(
+		glm::vec3(2.5f, 0.0f, 0.0f)
 	);
 }
 
@@ -21,6 +25,9 @@ ScreenWindow::~ScreenWindow()
 {
 	delete m_cube;
 	m_cube = nullptr;
+	
+	delete m_sphere;
+	m_sphere = nullptr;
 
 	delete m_camera;
 	m_camera = nullptr;
@@ -126,6 +133,14 @@ void ScreenWindow::DrawContent()
 {
 	ImVec2 availableSize = ImGui::GetContentRegionAvail();
 
+	if (availableSize.x > 0.0f && availableSize.y > 0.0f)
+	{
+		m_camera->SetSize(
+			availableSize.x,
+			availableSize.y
+		);
+	}
+
 	int width = static_cast<int>(availableSize.x);
 	int height = static_cast<int>(availableSize.y);
 
@@ -148,6 +163,7 @@ void ScreenWindow::DrawContent()
 	glm::mat4 projection = m_camera->GetProjectionMatrix();
 
 	m_cube->Draw(view, projection);
+	m_sphere->Draw(view, projection);	
 
 	glBindFramebuffer(GL_FRAMEBUFFER, 0);
 

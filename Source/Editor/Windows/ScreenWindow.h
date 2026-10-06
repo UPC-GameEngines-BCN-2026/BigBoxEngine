@@ -7,6 +7,7 @@
 
 #include "Editor/EditorWindow.h"
 #include "Primitives/Cube.h"
+#include "Primitives/Sphere.h"
 #include "Camera/Camera.h"
 
 class ScreenWindow : public EditorWindow
@@ -33,4 +34,5 @@ private:
 
 	Camera* m_camera = nullptr;
 	Cube* m_cube = nullptr;
+	Sphere* m_sphere = nullptr;
 };

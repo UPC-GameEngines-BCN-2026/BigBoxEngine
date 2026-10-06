@@ -3,7 +3,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 Camera::Camera(float width, float height)
-    : m_position(0.0f, 0.0f, 3.0f),
+  : m_position(4.0f, 3.0f, 5.0f),
     m_target(0.0f, 0.0f, 0.0f),
     m_width(width),
     m_height(height),
@@ -37,4 +37,10 @@ glm::mat4 Camera::GetProjectionMatrix() const  // Returns the projection matrix 
 void Camera::SetPosition(const glm::vec3& position)
 {
     m_position = position;
+}
+
+void Camera::SetSize(float width, float height)
+{
+    m_width = width;
+    m_height = height;
 }
