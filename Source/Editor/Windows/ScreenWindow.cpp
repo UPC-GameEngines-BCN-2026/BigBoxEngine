@@ -1,6 +1,7 @@
 #include "Editor/Windows/ScreenWindow.h"
 
 #include <glad/glad.h>
+#include <glm/glm.hpp>
 #include <sdl3/SDL.h>
 #include <imgui.h>
 
@@ -8,10 +9,22 @@
 ScreenWindow::ScreenWindow()
 	:EditorWindow("Screen")
 {
+	m_camera = new Camera(800, 600);
+	m_cube = new Cube();
+	
+	m_cube->SetPosition(
+		glm::vec3(0.0f, 0.0f, 0.0f)
+	);
 }
 
 ScreenWindow::~ScreenWindow()
 {
+	delete m_cube;
+	m_cube = nullptr;
+
+	delete m_camera;
+	m_camera = nullptr;
+
 	DestroyFramebuffer();
 }
 
@@ -130,7 +143,11 @@ void ScreenWindow::DrawContent()
 	glClearColor(0.15f, 0.15f, 0.15f, 1.0f);
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-	//futur render 3D
+	//3D scene rendering
+	glm::mat4 view = m_camera->GetViewMatrix();
+	glm::mat4 projection = m_camera->GetProjectionMatrix();
+
+	m_cube->Draw(view, projection);
 
 	glBindFramebuffer(GL_FRAMEBUFFER, 0);
 

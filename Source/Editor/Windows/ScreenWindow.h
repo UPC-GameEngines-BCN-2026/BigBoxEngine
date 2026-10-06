@@ -6,6 +6,8 @@
 #include <imgui.h>
 
 #include "Editor/EditorWindow.h"
+#include "Primitives/Cube.h"
+#include "Camera/Camera.h"
 
 class ScreenWindow : public EditorWindow
 {
@@ -29,4 +31,6 @@ private:
 	int m_width = 0;
 	int m_height = 0;
 
+	Camera* m_camera = nullptr;
+	Cube* m_cube = nullptr;
 };
