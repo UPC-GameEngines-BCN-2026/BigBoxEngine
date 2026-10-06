@@ -17,7 +17,7 @@ ScreenWindow::ScreenWindow()
 		glm::vec3(0.0f, 0.0f, 0.0f)
 	);
 	m_sphere->SetPosition(
-		glm::vec3(2.5f, 0.0f, 0.0f)
+		glm::vec3(0.0f, 0.0f, 0.0f)
 	);
 }
 

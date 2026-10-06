@@ -1,21 +1,25 @@
 #include "Primitives/Sphere.h"
 
-#include "Shaders/Shader.h"
-
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/constants.hpp>
+
 #include <vector>
 #include <cmath>
 
 Sphere::Sphere()
-    : m_segments(32),
-    m_rings(16)
 {
     CreateMesh();
+
+    m_shader = new Shader(
+        "Source/Shaders/basic.vert",
+        "Source/Shaders/basic.frag"
+    );
 }
 
 Sphere::~Sphere()
 {
+    delete m_shader;
+    m_shader = nullptr;
 }
 
 void Sphere::CreateMesh()
@@ -25,18 +29,34 @@ void Sphere::CreateMesh()
 
     const float radius = 1.0f;
 
+    // Vertices
     for (int ring = 0; ring <= m_rings; ++ring)
     {
-        float phi = glm::pi<float>() * static_cast<float>(ring) / m_rings;
+        float phi =
+            glm::pi<float>() *
+            static_cast<float>(ring) /
+            static_cast<float>(m_rings);
 
         for (int segment = 0; segment <= m_segments; ++segment)
         {
-            float theta = 2.0f * glm::pi<float>() *
-                static_cast<float>(segment) / m_segments;
+            float theta =
+                2.0f * glm::pi<float>() *
+                static_cast<float>(segment) /
+                static_cast<float>(m_segments);
 
-            float x = radius * std::sin(phi) * std::cos(theta);
-            float y = radius * std::cos(phi);
-            float z = radius * std::sin(phi) * std::sin(theta);
+            float x =
+                radius *
+                std::sin(phi) *
+                std::cos(theta);
+
+            float y =
+                radius *
+                std::cos(phi);
+
+            float z =
+                radius *
+                std::sin(phi) *
+                std::sin(theta);
 
             vertices.push_back(x);
             vertices.push_back(y);
@@ -44,12 +64,16 @@ void Sphere::CreateMesh()
         }
     }
 
+    // Indices
     for (int ring = 0; ring < m_rings; ++ring)
     {
         for (int segment = 0; segment < m_segments; ++segment)
         {
-            int current = ring * (m_segments + 1) + segment;
-            int next = current + m_segments + 1;
+            unsigned int current =
+                ring * (m_segments + 1) + segment;
+
+            unsigned int next =
+                current + m_segments + 1;
 
             indices.push_back(current);
             indices.push_back(next);
@@ -61,13 +85,22 @@ void Sphere::CreateMesh()
         }
     }
 
-    glGenVertexArrays(1, &m_VAO);
-    glGenBuffers(1, &m_VBO);
-    glGenBuffers(1, &m_EBO);
+    m_indexCount =
+        static_cast<GLsizei>(indices.size());
 
-    glBindVertexArray(m_VAO);
+    // vao
+    glGenVertexArrays(1, &m_vao);
 
-    glBindBuffer(GL_ARRAY_BUFFER, m_VBO);
+    // vbo
+    glGenBuffers(1, &m_vbo);
+
+    // ebo
+    glGenBuffers(1, &m_ebo);
+
+    glBindVertexArray(m_vao);
+
+    glBindBuffer(GL_ARRAY_BUFFER, m_vbo);
+
     glBufferData(
         GL_ARRAY_BUFFER,
         vertices.size() * sizeof(float),
@@ -75,7 +108,11 @@ void Sphere::CreateMesh()
         GL_STATIC_DRAW
     );
 
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_EBO);
+    glBindBuffer(
+        GL_ELEMENT_ARRAY_BUFFER,
+        m_ebo
+    );
+
     glBufferData(
         GL_ELEMENT_ARRAY_BUFFER,
         indices.size() * sizeof(unsigned int),
@@ -95,17 +132,18 @@ void Sphere::CreateMesh()
     glEnableVertexAttribArray(0);
 
     glBindVertexArray(0);
-
-    m_indexCount = static_cast<GLsizei>(indices.size());
 }
 
 void Sphere::Draw(
     const glm::mat4& view,
     const glm::mat4& projection)
 {
-    glm::mat4 model(1.0f);
+    glm::mat4 model = glm::mat4(1.0f);
 
-    model = glm::translate(model, m_position);
+    model = glm::translate(
+        model,
+        m_position
+    );
 
     model = glm::rotate(
         model,
@@ -125,25 +163,34 @@ void Sphere::Draw(
         glm::vec3(0.0f, 0.0f, 1.0f)
     );
 
-    model = glm::scale(model, m_scale);
-
-    Shader shader(
-        "Source/Shaders/basic.vert",
-        "Source/Shaders/basic.frag"
+    model = glm::scale(
+        model,
+        m_scale
     );
 
-    shader.Use();
+    m_shader->Use();
 
-    shader.SetMat4("model", model);
-    shader.SetMat4("view", view);
-    shader.SetMat4("projection", projection);
+    m_shader->SetMat4(
+        "model",
+        model
+    );
 
-    shader.SetVec3(
+    m_shader->SetMat4(
+        "view",
+        view
+    );
+
+    m_shader->SetMat4(
+        "projection",
+        projection
+    );
+
+    m_shader->SetVec3(
         "color",
         glm::vec3(1.0f, 0.0f, 0.0f)
     );
 
-    glBindVertexArray(m_VAO);
+    glBindVertexArray(m_vao);
 
     glDrawElements(
         GL_TRIANGLES,
