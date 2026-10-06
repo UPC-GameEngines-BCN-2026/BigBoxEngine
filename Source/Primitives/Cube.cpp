@@ -5,6 +5,17 @@
 Cube::Cube()
 {
 	CreateMesh();
+
+	m_shader = new Shader(
+		"Source/Shaders/basic.vert",
+		"Source/Shaders/basic.frag"
+	);
+}
+
+Cube::~Cube()
+{
+	delete m_shader;
+	m_shader = nullptr;
 }
 
 void Cube::CreateMesh()
@@ -108,4 +119,23 @@ void Cube::Draw(const glm::mat4& view,
 	);
 
 	model = glm::scale(model, m_scale);
+
+	m_shader->Use();
+
+	m_shader->SetMat4("model", model);
+	m_shader->SetMat4("view", view);
+	m_shader->SetMat4("projection", projection);
+
+	m_shader->SetVec3("color", glm::vec3(0.2f, 0.7f, 1.0f));
+
+	glBindVertexArray(m_vao);
+
+	glDrawElements(
+		GL_TRIANGLES,
+		m_indexCount,
+		GL_UNSIGNED_INT,
+		nullptr
+	);
+
+	glBindVertexArray(0);
 }
