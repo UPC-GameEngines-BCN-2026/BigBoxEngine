@@ -7,6 +7,7 @@
 #include "Core/JsonUtils.h"
 #include "Editor/Windows/AboutWindow.h"
 #include "Editor/Windows/ConfigurationWindow.h"
+#include "Editor/Windows/ScreenWindow.h"
 #include "Editor/Windows/DemoWindow.h"
 #include "Editor/Windows/DummyWindow.h"
 
@@ -47,6 +48,7 @@ bool Editor::Init(const EngineContext& context, const char* glslVersion)
 
     AddWindow<ConfigurationWindow>(m_context, m_engineInfo);
     AddWindow<DemoWindow>();
+    AddWindow<ScreenWindow>();
     for (int i = 1; i <= DUMMY_WINDOWS; ++i)
         AddWindow<DummyWindow>("Dummy Window " + std::to_string(i));
     m_aboutWindow = AddWindow<AboutWindow>(m_engineInfo);
