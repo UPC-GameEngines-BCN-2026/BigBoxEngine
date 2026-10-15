@@ -12,13 +12,15 @@ ScreenWindow::ScreenWindow()
 	m_camera = new Camera(800, 600); //PEPE fer resize en comptes de hardcodejat
 	m_cube = new Cube();
 	m_sphere = new Sphere();
+	m_cylinder = new Cylinder();
 	
 	m_cube->SetPosition(
-		glm::vec3(0.0f, 0.0f, 0.0f)
-	);
+		glm::vec3(0.0f, 0.0f, 0.0f));
+
 	m_sphere->SetPosition(
-		glm::vec3(2.5f, 0.0f, 0.0f)
-	);
+		glm::vec3(2.5f, 0.0f, 0.0f));
+
+	m_cylinder->SetPosition(glm::vec3(-2.5f, 0.0f, 0.0f));
 }
 
 ScreenWindow::~ScreenWindow()
@@ -31,6 +33,9 @@ ScreenWindow::~ScreenWindow()
 
 	delete m_camera;
 	m_camera = nullptr;
+
+	delete m_cylinder;
+	m_cylinder = nullptr;
 
 	DestroyFramebuffer();
 }
@@ -163,7 +168,8 @@ void ScreenWindow::DrawContent()
 	glm::mat4 projection = m_camera->GetProjectionMatrix();
 
 	m_cube->Draw(view, projection);
-	m_sphere->Draw(view, projection);	
+	m_sphere->Draw(view, projection);
+	m_cylinder->Draw(view, projection);
 
 	glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
