@@ -102,6 +102,7 @@ void Cylinder::CreateMesh()
 
 	m_indexCount = static_cast<GLsizei>(indices.size()); // Store the number of indices for rendering
 
+	// Generate and bind the VAO, VBO, and EBO
 	glGenVertexArrays(1, &m_vao);
 	glGenBuffers(1, &m_vbo);
 	glGenBuffers(1, &m_ebo);

@@ -8,6 +8,7 @@
 #include "Editor/EditorWindow.h"
 #include "Primitives/Cube.h"
 #include "Primitives/Sphere.h"
+#include "Primitives/Pyramid.h"
 #include "Primitives/Cylinder.h"
 #include "Camera/Camera.h"
 
@@ -37,4 +38,5 @@ private:
 	Cube* m_cube = nullptr;
 	Sphere* m_sphere = nullptr;
 	Cylinder* m_cylinder = nullptr;
+	Pyramid* m_pyramid = nullptr;
 };

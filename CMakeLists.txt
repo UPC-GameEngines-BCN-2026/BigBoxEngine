@@ -17,7 +17,7 @@ find_package(nlohmann_json CONFIG REQUIRED)
 # we do this to avoid having to manually add new source files to the CMakeLists.txt
 file(GLOB_RECURSE ENGINE_SOURCES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/Source/*.cpp")
 
-add_executable (${PROJECT_NAME} BigBoxEngine.cpp ${ENGINE_SOURCES} "Source/Core/RenderSettings.h" "Source/Core/EngineContext.h" "Source/Core/FrameTimer.h" "Source/Core/FrameTimer.cpp" "Source/Core/HardwareInfo.h" "Source/Core/HardwareInfo.cpp" "Source/Editor/Windows/ConfigurationWindow.h" "Source/Editor/Windows/ConfigurationWindow.cpp" "Source/Primitives/Primitives.h" "Source/Primitives/Primitives.cpp" "Source/Primitives/Cube.cpp" "Source/Shaders/Shader.h" "Source/Camera/Camera.h" "Source/Primitives/Sphere.cpp" "Source/Primitives/Cylinder.h" "Source/Primitives/Cylinder.cpp")
+add_executable (${PROJECT_NAME} BigBoxEngine.cpp ${ENGINE_SOURCES} "Source/Core/RenderSettings.h" "Source/Core/EngineContext.h" "Source/Core/FrameTimer.h" "Source/Core/FrameTimer.cpp" "Source/Core/HardwareInfo.h" "Source/Core/HardwareInfo.cpp" "Source/Editor/Windows/ConfigurationWindow.h" "Source/Editor/Windows/ConfigurationWindow.cpp" "Source/Primitives/Primitives.h" "Source/Primitives/Primitives.cpp" "Source/Primitives/Cube.cpp" "Source/Shaders/Shader.h" "Source/Camera/Camera.h" "Source/Primitives/Sphere.cpp" "Source/Primitives/Cylinder.h" "Source/Primitives/Cylinder.cpp" "Source/Primitives/Pyramid.h" "Source/Primitives/Pyramid.cpp")
 
 # allows us to include headers from the Source folder without having to specify the full path
 target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/Source)
