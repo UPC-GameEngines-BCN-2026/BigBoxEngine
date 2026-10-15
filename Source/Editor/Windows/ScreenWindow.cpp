@@ -9,7 +9,7 @@
 ScreenWindow::ScreenWindow()
 	:EditorWindow("Screen")
 {
-	m_camera = new Camera(800, 600);
+	m_camera = new Camera(800, 600); //PEPE fer resize en comptes de hardcodejat
 	m_cube = new Cube();
 	m_sphere = new Sphere();
 	
@@ -17,7 +17,7 @@ ScreenWindow::ScreenWindow()
 		glm::vec3(0.0f, 0.0f, 0.0f)
 	);
 	m_sphere->SetPosition(
-		glm::vec3(0.0f, 0.0f, 0.0f)
+		glm::vec3(2.5f, 0.0f, 0.0f)
 	);
 }
 
@@ -131,7 +131,7 @@ void ScreenWindow::ResizeFramebuffer(int width, int height)
 
 void ScreenWindow::DrawContent()
 {
-	ImVec2 availableSize = ImGui::GetContentRegionAvail();
+	ImVec2 availableSize = ImGui::GetContentRegionAvail(); // PEPE aquí deu ser es problema de sa deformació a nes docking de nes viewport
 
 	if (availableSize.x > 0.0f && availableSize.y > 0.0f)
 	{
