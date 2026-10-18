@@ -120,6 +120,8 @@ void Cube::Draw(const glm::mat4& view,
 
 	model = glm::scale(model, m_scale);
 
+	DrawOutline(m_shader, model, view, projection);
+
 	m_shader->Use();
 
 	m_shader->SetMat4("model", model);

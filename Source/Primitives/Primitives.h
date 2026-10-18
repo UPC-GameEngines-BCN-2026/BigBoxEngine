@@ -3,6 +3,8 @@
 #include <glad/glad.h>
 #include <glm/glm.hpp>
 
+class Shader;
+
 class Primitive
 {
 public:
@@ -17,6 +19,11 @@ public:
 
 protected:
 	Primitive();
+
+	void DrawOutline(Shader* shader,
+					 const glm::mat4& model,
+					 const glm::mat4& view,
+					 const glm::mat4& projection);
 
 	glm::vec3 m_position{0.0f, 0.0f, 0.0f};
 	glm::vec3 m_rotation{0.0f, 0.0f, 0.0f};

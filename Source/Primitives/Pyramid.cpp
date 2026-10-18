@@ -67,6 +67,8 @@ void Pyramid::Draw(const glm::mat4& view, const glm::mat4& projection)
     model = glm::rotate(model, glm::radians(m_rotation.z), glm::vec3(0, 0, 1));
     model = glm::scale(model, m_scale);
 
+    DrawOutline(m_shader, model, view, projection);
+
 	// Use the shader and set the uniform variables
     m_shader->Use();
     m_shader->SetMat4("model", model);

@@ -171,6 +171,8 @@ void Cylinder::Draw(
 
 	model = glm::scale(model, m_scale);
 
+	DrawOutline(m_shader, model, view, projection);
+
 	// Use the shader program for rendering.
 	m_shader->Use();
 
