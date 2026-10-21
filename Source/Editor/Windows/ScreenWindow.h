@@ -34,6 +34,12 @@ private:
 	int m_width = 0;
 	int m_height = 0;
 
+	bool m_cameraControll = false;
+	bool m_firstMouse = true; // To avoid a jump in the camera when first clicking on the screen
+	// Last mouse position, used to calculate the offset for camera rotation
+	float m_lasMouseX = 0.0f;
+	float m_lasMouseY = 0.0f;
+
 	Camera* m_camera = nullptr;
 	Cube* m_cube = nullptr;
 	Sphere* m_sphere = nullptr;

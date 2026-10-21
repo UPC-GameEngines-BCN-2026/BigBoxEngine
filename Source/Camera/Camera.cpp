@@ -1,6 +1,7 @@
 #include "Camera/Camera.h"
 
 #include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/constants.hpp>
 
 Camera::Camera(float width, float height)
   : m_position(4.0f, 3.0f, 5.0f),
@@ -13,11 +14,25 @@ Camera::Camera(float width, float height)
 {
 }
 
+// Helper function to calculate the direction vector from yaw and pitch angles
+static glm::vec3 CalculateDirection(float yaw, float pitch)
+{
+    glm::vec3 direction;
+
+    direction.x = cos(glm::radians(yaw)) * cos(glm::radians(pitch));
+    direction.y = sin(glm::radians(pitch));
+    direction.z = sin(glm::radians(yaw)) * cos(glm::radians(pitch));
+    
+    return glm::normalize(direction);
+}
+
 glm::mat4 Camera::GetViewMatrix() const  // Returns the view matrix for the camera
 {
+	glm::vec3 direction = CalculateDirection(m_yaw, m_pitch);
+
     return glm::lookAt(
         m_position,
-        m_target,
+        m_position + direction,
         glm::vec3(0.0f, 1.0f, 0.0f)
     );
 }
@@ -43,4 +58,42 @@ void Camera::SetSize(float width, float height)
 {
     m_width = width;
     m_height = height;
+}
+
+void Camera::Rotate(float deltaX, float deltaY)
+{
+ const float sensitivity = 0.1f; // Adjust this value to control rotation speed
+    
+    m_yaw += deltaX * sensitivity;
+    m_pitch += deltaY * sensitivity;
+
+    // Clamp the pitch angle to prevent flipping
+	m_pitch = glm::clamp(m_pitch, -89.0f, 89.0f);
+}
+
+void Camera::MoveForward(float distance)
+{
+    glm::vec3 direction = CalculateDirection(m_yaw, m_pitch);
+
+    m_position += direction * distance;
+	m_target = m_position + direction; // Update the target position based on the new camera position
+}
+
+void Camera::MoveSides(float distance)
+{
+    glm::vec3 direction = CalculateDirection(m_yaw, m_pitch);
+
+	// Calculate the right vector using the cross product of the direction and the up vector
+	glm::vec3 right = glm::normalize(\
+        glm::cross(direction, glm::vec3(0.0f, 1.0f, 0.0f))
+    );
+
+	m_position += right * distance;
+	m_target = m_position + direction; // Update the target position based on the new camera position
+}
+
+void Camera::MoveVertical(float distance)
+{
+    m_position.y += distance;
+    m_target = m_position + CalculateDirection(m_yaw, m_pitch); 
 }
