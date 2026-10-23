@@ -20,6 +20,7 @@ public:
 
 protected:
 	void DrawContent() override;
+	void ProcessEvent(const SDL_Event& event) override;
 
 private:
 	void CreateFramebuffer(int width, int height);

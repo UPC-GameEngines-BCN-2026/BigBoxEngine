@@ -2,6 +2,7 @@
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/constants.hpp>
+#include <cmath>
 
 Camera::Camera(float width, float height)
   : m_position(4.0f, 3.0f, 5.0f),
@@ -12,6 +13,11 @@ Camera::Camera(float width, float height)
     m_nearPlane(0.1f),
     m_farPlane(100.0f)
 {
+
+	glm::vec3 direction = glm::normalize(m_target - m_position);
+
+	m_yaw = glm::degrees(atan2(direction.z, direction.x));
+	m_pitch = glm::degrees(asin(direction.y));
 }
 
 // Helper function to calculate the direction vector from yaw and pitch angles
@@ -28,11 +34,11 @@ static glm::vec3 CalculateDirection(float yaw, float pitch)
 
 glm::mat4 Camera::GetViewMatrix() const  // Returns the view matrix for the camera
 {
-	glm::vec3 direction = CalculateDirection(m_yaw, m_pitch);
+	//glm::vec3 direction = CalculateDirection(m_yaw, m_pitch);
 
     return glm::lookAt(
         m_position,
-        m_position + direction,
+        m_target,
         glm::vec3(0.0f, 1.0f, 0.0f)
     );
 }
@@ -69,6 +75,14 @@ void Camera::Rotate(float deltaX, float deltaY)
 
     // Clamp the pitch angle to prevent flipping
 	m_pitch = glm::clamp(m_pitch, -89.0f, 89.0f);
+
+    // Update the target position based on the new yaw and pitch
+    glm::vec3 direction;
+	direction.x = cos(glm::radians(m_yaw)) * cos(glm::radians(m_pitch));
+    direction.y = sin(glm::radians(m_pitch));
+    direction.z = sin(glm::radians(m_yaw)) * cos(glm::radians(m_pitch));
+
+	m_target = m_position + glm::normalize(direction);
 }
 
 void Camera::MoveForward(float distance)

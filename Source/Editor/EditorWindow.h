@@ -2,6 +2,7 @@
 
 #include <string>
 #include <utility>
+#include <SDL3/SDL.h>
 
 #include <imgui.h>
 
@@ -32,9 +33,11 @@ public:
         ImGui::End();   // always End to avoid crashing next frame
     }
 
+    virtual void ProcessEvent(const SDL_Event& event) {}
+
     const std::string& GetName() const { return m_name; }
-    bool  IsVisible() const { return m_visible; }
     void  SetVisible(bool visible) { m_visible = visible; }
+    bool  IsVisible() const { return m_visible; }
     bool* GetVisiblePtr() { return &m_visible; }
     bool  IsListedInViewMenu() const { return m_listedInViewMenu; }
 

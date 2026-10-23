@@ -91,6 +91,11 @@ bool Editor::LoadHelpMenu(const char* path)
 void Editor::ProcessEvent(const SDL_Event& event)
 {
     ImGui_ImplSDL3_ProcessEvent(&event);
+
+    for (auto& m_windows : m_windows)
+    {
+        m_windows->ProcessEvent(event);
+    }
 }
 
 void Editor::Update()
