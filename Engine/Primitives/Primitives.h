@@ -1,0 +1,45 @@
+#pragma once	
+
+#include <glad/glad.h>
+#include <glm/glm.hpp>
+
+namespace BigBox
+{
+
+	class Shader;
+
+	class Primitive
+	{
+	public:
+		virtual ~Primitive();
+
+		virtual void Draw(const glm::mat4& view,
+						  const glm::mat4& projection) = 0;
+
+		void SetPosition(const glm::vec3& position);
+		void SetRotation(const glm::vec3& rotation);
+		void SetScale(const glm::vec3& scale);	
+
+	protected:
+		// Relative to the working directory (project root)
+		static constexpr const char* VERTEX_SHADER_PATH   = "Data/Shaders/basic.vert";
+		static constexpr const char* FRAGMENT_SHADER_PATH = "Data/Shaders/basic.frag";
+
+		Primitive();
+
+		void DrawOutline(Shader* shader,
+						 const glm::mat4& model,
+						 const glm::mat4& view,
+						 const glm::mat4& projection);
+
+		glm::vec3 m_position{0.0f, 0.0f, 0.0f};
+		glm::vec3 m_rotation{0.0f, 0.0f, 0.0f};
+		glm::vec3 m_scale{1.0f, 1.0f, 1.0f};
+
+		GLuint m_vao = 0;
+		GLuint m_vbo = 0;
+		GLuint m_ebo = 0;
+		GLsizei m_indexCount = 0;
+	};
+
+} // namespace BigBox

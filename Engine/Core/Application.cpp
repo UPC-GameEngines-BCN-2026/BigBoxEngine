@@ -1,0 +1,144 @@
+#include "Core/Application.h"
+
+#include <glad/glad.h>
+
+#include "Scene/Scene.h"
+
+namespace BigBox
+{
+
+    Application::Application() = default;
+
+    Application::~Application()
+    {
+        Shutdown();
+    }
+
+    bool Application::Init(const char* title, int width, int height)
+    {
+        if (!SDL_Init(SDL_INIT_VIDEO))
+        {
+            SDL_Log("SDL_Init error: %s", SDL_GetError());
+            return false;
+        }
+        SDL_Log("SDL initialised");
+
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 6);
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+        SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
+        SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
+        SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 8);
+
+        m_window = SDL_CreateWindow(title, width, height, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE);
+        if (m_window == nullptr)
+        {
+            SDL_Log("Error creating the window: %s", SDL_GetError());
+            Shutdown();
+            return false;
+        }
+
+        m_glContext = SDL_GL_CreateContext(m_window);
+        if (m_glContext == nullptr)
+        {
+            SDL_Log("Error creating the OpenGL context: %s", SDL_GetError());
+            Shutdown();
+            return false;
+        }
+        SDL_GL_MakeCurrent(m_window, m_glContext);
+        SDL_GL_SetSwapInterval(1);
+
+        if (!gladLoadGLLoader((GLADloadproc)SDL_GL_GetProcAddress))
+        {
+            SDL_Log("Error initialising GLAD");
+            Shutdown();
+            return false;
+        }
+        SDL_Log("OpenGL %s (%s)", (const char*)glGetString(GL_VERSION),
+                                  (const char*)glGetString(GL_RENDERER));
+
+        int pixelW = 0, pixelH = 0;
+        SDL_GetWindowSizeInPixels(m_window, &pixelW, &pixelH);
+        glViewport(0, 0, pixelW, pixelH);
+
+        m_timer.Init();
+        m_scene = std::make_unique<Scene>(); // needs GL loaded: it creates meshes and shaders
+
+        m_context.window    = m_window;
+        m_context.glContext = m_glContext;
+        m_context.timer     = &m_timer;
+        m_context.render    = &m_renderSettings;
+        m_context.scene     = m_scene.get();
+
+        m_running = true;
+        return true;
+    }
+
+    void Application::Shutdown()
+    {
+        // GL resources must be released while the context still exists
+        m_scene.reset();
+        m_context = EngineContext{};
+        m_running = false;
+
+        if (m_glContext != nullptr)
+        {
+            SDL_GL_DestroyContext(m_glContext);
+            m_glContext = nullptr;
+        }
+        if (m_window != nullptr)
+        {
+            SDL_DestroyWindow(m_window);
+            m_window = nullptr;
+        }
+        SDL_Quit();
+    }
+
+    bool Application::PollEvent(SDL_Event& event)
+    {
+        if (!SDL_PollEvent(&event))
+            return false;
+
+        switch (event.type)
+        {
+        case SDL_EVENT_QUIT:
+            m_running = false;
+            break;
+        case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
+            if (event.window.windowID == SDL_GetWindowID(m_window))
+                m_running = false;
+            break;
+        case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+            glViewport(0, 0, event.window.data1, event.window.data2);
+            break;
+        default:
+            break;
+        }
+        return true;
+    }
+
+    bool Application::IsMinimized() const
+    {
+        return (SDL_GetWindowFlags(m_window) & SDL_WINDOW_MINIMIZED) != 0;
+    }
+
+    void Application::BeginFrame()
+    {
+        const float b = m_renderSettings.brightness;
+        glClearColor(m_renderSettings.clearColor[0] * b,
+                     m_renderSettings.clearColor[1] * b,
+                     m_renderSettings.clearColor[2] * b, 1.0f);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    }
+
+    void Application::Present()
+    {
+        SDL_GL_SwapWindow(m_window);
+    }
+
+    void Application::EndFrame()
+    {
+        m_timer.EndFrame();
+    }
+
+} // namespace BigBox
