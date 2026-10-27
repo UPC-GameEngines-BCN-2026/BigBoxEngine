@@ -5,6 +5,7 @@
 #include <utility>
 
 #include <glm/glm.hpp>
+#include "Scene/Transform.h"
 
 
 namespace BigBox
@@ -31,10 +32,20 @@ namespace BigBox
 		Primitive* GetPrimitive() const {
 			return m_primitive.get();
 		}
+		
+		// Read and modify accessor for the Transform component
+		Transform& GetTransform() {
+			return m_transform;
+		}
+		// Read-only accessor for the Transform component:: this is default
+		const Transform& GetTransform() const {
+			return m_transform;
+		}
 
 		void Draw(const glm::mat4& view, const glm::mat4& projection);
 
 	private:
+		Transform m_transform;
 		std::string m_name;
 		std::unique_ptr<Primitive> m_primitive;
 	};

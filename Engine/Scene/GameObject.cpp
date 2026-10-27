@@ -14,7 +14,11 @@ namespace BigBox
 
 	void GameObject::Draw(const glm::mat4& view, const glm::mat4& projection)
 	{
-		if (m_primitive)
+		if (m_primitive) {
+			m_primitive->SetPosition(m_transform.position);
+			m_primitive->SetRotation(m_transform.rotation);
+			m_primitive->SetScale(m_transform.scale);
+		}
 			m_primitive->Draw(view, projection);
 	}
 
