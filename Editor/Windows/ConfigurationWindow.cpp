@@ -49,7 +49,7 @@ namespace BigBoxEditor
         }
     }
 
-    ConfigurationWindow::ConfigurationWindow(const BigBox::EngineContext& context, const BigBox::EngineInfo& info) : EditorWindow("Configuration"), m_context(context), m_info(info)
+    ConfigurationWindow::ConfigurationWindow(const BigBox::EngineContext& context, const BigBox::EngineInfo& info) : EditorWindow("Configuration", false), m_context(context), m_info(info)
     {
         m_flags = ImGuiWindowFlags_MenuBar;
 
