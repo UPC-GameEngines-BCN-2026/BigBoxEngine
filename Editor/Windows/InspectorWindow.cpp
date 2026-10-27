@@ -24,10 +24,33 @@ namespace BigBoxEditor {
 		if (!ImGui::CollapsingHeader("Transform", ImGuiTreeNodeFlags_DefaultOpen)) {
 			return;
 		}
-		const BigBox::Transform& transform = gameObject.GetTransform();
+		BigBox::Transform& transform = gameObject.GetTransform();
+
+		//we don't need to point to x, y and z separately, because glm::vec3 (vector type of position and rotation) is a contiguous array of 3 floats
+		ImGui::DragFloat3("Position",	&transform.position.x, 0.1f); 
+		ImGui::DragFloat3("Rotation",	&transform.rotation.x, 0.1f);
+		ImGui::DragFloat3("Scale", &transform.scale.x, 0.1f, 0.1f, 100.0f); //we add min and max values to avoid scale being set to 0 or negative, which would make the object disappear and potentially give us problems with shaders
+
+		if (ImGui::Button("Reset Transform")) {
+			transform.position = glm::vec3(0.0f, 0.0f, 0.0f);
+			transform.rotation = glm::vec3(0.0f, 0.0f, 0.0f);
+			transform.scale = glm::vec3(1.0f, 1.0f, 1.0f);
+		}
+
+		/*
+		
+		Context to understand how transformations work, to ease future work:
+		
+		DragFloat write to GameObjectt::m_transform;
+		next, Scene::Render() will read from GameObject::m_transform 
+		and pass it to Primitive::SetPosition, SetRotation and SetScale.
+		Primitive::Draw() builds the model matrix from the position, rotation and scale and passes it to the shader. --> object is transformed in the 3D world.
+		*/
+
 
 		ImGui::Text("Position: (%.2f, %.2f, %.2f)", transform.position.x, transform.position.y, transform.position.z);
 		ImGui::Text("Rotation: (%.2f, %.2f, %.2f)", transform.rotation.x, transform.rotation.y, transform.rotation.z);
+		ImGui::Text("Scale: (%.2f, %.2f, %.2f)",	transform.scale.x, transform.scale.y, transform.scale.z);
 	}
 
 } // namespace BigBoxEditor
