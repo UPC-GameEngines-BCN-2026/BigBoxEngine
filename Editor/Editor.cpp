@@ -11,6 +11,7 @@
 #include "Editor/Windows/DemoWindow.h"
 #include "Editor/Windows/DummyWindow.h"
 #include "Editor/Windows/HierarchyWindow.h"
+#include "Editor/Windows/InspectorWindow.h"
 
 //engine includes
 #include "Primitives/PrimitivesType.h"
@@ -56,6 +57,7 @@ namespace BigBoxEditor {
         AddWindow<ConfigurationWindow>(m_context, m_engineInfo);
         AddWindow<ScreenWindow>(*m_context.scene);
 	    AddWindow<HierarchyWindow>(*m_context.scene, m_selection);
+		AddWindow<InspectorWindow>(m_selection);
 
         //AddWindow<DemoWindow>();
         /*for (int i = 1; i <= DUMMY_WINDOWS; ++i)
