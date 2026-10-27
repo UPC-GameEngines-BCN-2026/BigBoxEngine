@@ -1,0 +1,38 @@
+#pragma once
+
+#include <glm/glm.hpp>
+
+namespace BigBox
+{
+
+    class Camera
+    {
+    public:
+        Camera(float width, float height);
+
+        glm::mat4 GetViewMatrix() const;
+        glm::mat4 GetProjectionMatrix() const;
+
+        void SetPosition(const glm::vec3& position);
+	    void SetSize(float width, float height);
+	    void Rotate(float deltaX, float deltaY);
+	    void MoveForward(float distance);
+	    void MoveSides(float distance);
+	    void MoveVertical(float distance);
+
+
+    private:
+        glm::vec3 m_position;
+        glm::vec3 m_target;
+	    float m_yaw = -45.0f; // Horizontal angle in degrees
+	    float m_pitch = -20.0f; // Vertical angle in degrees
+
+        float m_width;
+        float m_height;
+
+        float m_fov;
+        float m_nearPlane;
+        float m_farPlane;
+    };
+
+} // namespace BigBox
