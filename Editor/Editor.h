@@ -59,6 +59,7 @@ namespace BigBoxEditor
         void DrawViewMenu();
         void DrawHelpMenu();
         bool LoadHelpMenu(const char* path);
+		void BuildDefaultDockLayout(ImGuiID dockspaceId);
 
         BigBox::EngineContext m_context;
 	    Selection m_selection; //windows references this, therefore it must be declared before the windows vector, so that it is constructed first and destroyed last
@@ -67,6 +68,7 @@ namespace BigBoxEditor
         BigBox::EngineInfo m_engineInfo;
         AboutWindow* m_aboutWindow = nullptr;
         bool m_wantsToQuit = false;
+		bool m_dockLayoutBuilt = false;
     };
 
 } // namespace BigBoxEditor

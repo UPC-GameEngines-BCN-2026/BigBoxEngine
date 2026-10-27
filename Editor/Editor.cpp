@@ -3,6 +3,7 @@
 #include <imgui.h>
 #include <imgui_impl_sdl3.h>
 #include <imgui_impl_opengl3.h>
+#include <imgui_internal.h>
 
 #include "Core/JsonUtils.h"
 #include "Editor/Windows/AboutWindow.h"
@@ -116,7 +117,13 @@ namespace BigBoxEditor {
         ImGui::NewFrame();
 
         DrawMainMenuBar();
-        ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(), ImGuiDockNodeFlags_PassthruCentralNode);
+		ImGuiID dockspaceId = ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(), ImGuiDockNodeFlags_PassthruCentralNode);
+
+        if (!m_dockLayoutBuilt)
+        {
+            BuildDefaultDockLayout(dockspaceId);
+            m_dockLayoutBuilt = true;
+		}
 
         for (auto& window : m_windows)
             window->Draw();
@@ -149,6 +156,30 @@ namespace BigBoxEditor {
             ImGui::EndMainMenuBar();
         }
     }
+
+    void Editor::BuildDefaultDockLayout(ImGuiID dockspaceId)
+    {
+		//if imgui already has a saved layout, we don't want to override it
+		ImGuiDockNode* node = ImGui::DockBuilderGetNode(dockspaceId);
+        if (node != nullptr && node->IsSplitNode())
+			return;
+
+		ImGui::DockBuilderRemoveNode(dockspaceId);
+		ImGui::DockBuilderAddNode(dockspaceId, ImGuiDockNodeFlags_DockSpace);
+		ImGui::DockBuilderSetNodeSize(dockspaceId, ImGui::GetMainViewport()->WorkSize);
+
+		ImGuiID centerId    = dockspaceId;
+		ImGuiID leftId      = ImGui::DockBuilderSplitNode(centerId, ImGuiDir_Left, 0.20f, nullptr, &centerId);
+		ImGuiID rightId     = ImGui::DockBuilderSplitNode(centerId, ImGuiDir_Right, 0.25f, nullptr, &centerId);
+
+		ImGui::DockBuilderDockWindow("Hierarchy", leftId);
+		ImGui::DockBuilderDockWindow("Screen", centerId);
+		ImGui::DockBuilderDockWindow("Inspector", rightId);
+		ImGui::DockBuilderDockWindow("Configuration", rightId); //opens to the right of inspector
+
+		ImGui::DockBuilderFinish(dockspaceId);
+	}
+
 
     void Editor::DrawFileMenu()
     {
