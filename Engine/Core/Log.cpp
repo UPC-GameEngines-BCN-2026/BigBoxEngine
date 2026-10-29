@@ -5,6 +5,25 @@
 #include <SDL3/SDL.h>
 
 namespace BigBox::Log {
+
+	static SDL_LogOutputFunction s_defaultOutput = nullptr;
+	static void* s_defaultUserdata = nullptr;
+
+	static void SDLLogCallback(void*, int category, SDL_LogPriority priority, const char* message) {
+		LogLevel level = LogLevel::Info;
+		if (priority == SDL_LOG_PRIORITY_WARN)
+			level = LogLevel::Warning;
+		if (priority >= SDL_LOG_PRIORITY_ERROR)
+			level = LogLevel::Error;
+		Add(level, "%s", message);
+	}
+
+	void CaptureSDLLogs() {
+		s_defaultUserdata = SDL_GetDefaultLogOutputFunction();
+		SDL_SetLogOutputFunction(SDLLogCallback, nullptr);
+	}
+
+
 	static std::deque<LogEntry> s_entries;
 	static const size_t MAX_ENTRIES = 1000; //older entries will be removed when this limit is reached so memory usage doesn't grow indefinitely
 
@@ -20,8 +39,10 @@ namespace BigBox::Log {
 			s_entries.pop_front();
 		}
 		
-		SDL_Log("%s", buffer); //still logs outisde engine for debugging purposes
+		if (s_defaultOutput)
+			s_defaultOutput(s_defaultUserdata, SDL_LOG_CATEGORY_APPLICATION, SDL_LOG_PRIORITY_INFO, buffer);
 
+		//SDL_Log("%s", buffer); //still logs outisde engine for debugging purposes
 	}
 
 	const std::deque<LogEntry>& GetEntries() {

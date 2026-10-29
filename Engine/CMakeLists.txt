@@ -3,6 +3,8 @@ find_package(SDL3 CONFIG REQUIRED)
 find_package(OpenGL REQUIRED)
 find_package(glad CONFIG REQUIRED)
 find_package(nlohmann_json CONFIG REQUIRED)
+# find_package(assimp CONFIG REQUIRED)
+
 
 # we do this to avoid having to manually add new source files to the CMakeLists.txt
 file(GLOB_RECURSE ENGINE_CODE CONFIGURE_DEPENDS
@@ -23,6 +25,7 @@ target_link_libraries(Engine PUBLIC SDL3::SDL3)
 target_link_libraries(Engine PUBLIC glad::glad)
 target_link_libraries(Engine PUBLIC nlohmann_json::nlohmann_json)
 target_link_libraries(Engine PUBLIC ${OPENGL_LIBRARIES})
+# target_link_libraries(Engine PRIVATE assimp::assimp)
 
 # win32 to avoid building on other platforms. we use dxgi.lib for vram info
 if(WIN32)

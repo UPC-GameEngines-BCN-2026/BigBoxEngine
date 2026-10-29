@@ -18,6 +18,7 @@
 //engine includes
 #include "Primitives/PrimitivesType.h"
 #include "Scene/Scene.h"
+#include "Core/Log.h"
 
 namespace BigBoxEditor {
 
@@ -42,10 +43,10 @@ namespace BigBoxEditor {
             return false;
         if (!ImGui_ImplOpenGL3_Init(glslVersion))
             return false;
-        SDL_Log("ImGui initialised (%s)", IMGUI_VERSION);
+        BB_LOG("ImGui %s initialised (SDL3 + OpenGL3 backends)", IMGUI_VERSION);
 
         if (!BigBox::LoadEngineInfo(ENGINE_INFO_PATH, m_engineInfo))
-            SDL_Log("Using default engine information");
+            BB_LOG("Using default engine information");
         SDL_SetWindowTitle(m_context.window, m_engineInfo.name.c_str());
 
         if (!LoadHelpMenu(HELP_MENU_PATH))

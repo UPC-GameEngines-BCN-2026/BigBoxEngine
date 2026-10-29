@@ -1,8 +1,12 @@
 #include "Core/Application.h"
 
 #include <glad/glad.h>
+#include <glm/glm.hpp>
+#include <nlohmann/json.hpp>
+
 
 #include "Scene/Scene.h"
+#include "Core/Log.h"
 
 namespace BigBox
 {
@@ -18,10 +22,14 @@ namespace BigBox
     {
         if (!SDL_Init(SDL_INIT_VIDEO))
         {
-            SDL_Log("SDL_Init error: %s", SDL_GetError());
+            BB_ERROR("SDL_Init error: %s", SDL_GetError());
             return false;
         }
-        SDL_Log("SDL initialised");
+        const int sdlVersion = SDL_GetVersion();
+        BB_LOG("SDL %d.%d.%d initialised", SDL_VERSIONNUM_MAJOR(sdlVersion), SDL_VERSIONNUM_MINOR(sdlVersion), SDL_VERSIONNUM_MICRO(sdlVersion));
+
+        BB_LOG("glm %d.%d.%d", GLM_VERSION_MAJOR, GLM_VERSION_MINOR, GLM_VERSION_PATCH);
+        BB_LOG("nlohmann_json %d.%d.%d", NLOHMANN_JSON_VERSION_MAJOR, NLOHMANN_JSON_VERSION_MINOR, NLOHMANN_JSON_VERSION_PATCH);
 
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 6);
@@ -50,12 +58,14 @@ namespace BigBox
 
         if (!gladLoadGLLoader((GLADloadproc)SDL_GL_GetProcAddress))
         {
-            SDL_Log("Error initialising GLAD");
+            BB_ERROR("Error initialising GLAD");
             Shutdown();
             return false;
         }
-        SDL_Log("OpenGL %s (%s)", (const char*)glGetString(GL_VERSION),
-                                  (const char*)glGetString(GL_RENDERER));
+        BB_LOG("GLAD loaded OpenGL %d.%d functions", GLVersion.major, GLVersion.minor);
+        BB_LOG("OpenGL %s", (const char*)glGetString(GL_VERSION));
+        BB_LOG("GPU: %s (%s)", (const char*)glGetString(GL_RENDERER), (const char*)glGetString(GL_VENDOR));
+        BB_LOG("GLSL %s", (const char*)glGetString(GL_SHADING_LANGUAGE_VERSION));
 
         int pixelW = 0, pixelH = 0;
         SDL_GetWindowSizeInPixels(m_window, &pixelW, &pixelH);
