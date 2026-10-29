@@ -2,6 +2,7 @@
 
 #include <string>
 #include <utility>
+#include <cstdint>
 
 #include <imgui.h>
 
@@ -32,6 +33,7 @@ namespace BigBoxEditor
 		// Last mouse position, used to calculate the offset for camera rotation
 		float m_lasMouseX = 0.0f;
 		float m_lasMouseY = 0.0f;
+		uint64_t m_lastFrameTicks = 0; // To calculate delta time for camera movement
 	};
 
 } // namespace BigBoxEditor
