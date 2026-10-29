@@ -11,6 +11,7 @@
 #include "Primitives/Sphere.h"
 #include "Primitives/Pyramid.h"
 #include "Primitives/Cylinder.h"
+#include "Core/Log.h"
 
 namespace BigBox
 {
@@ -72,7 +73,10 @@ namespace BigBox
 		++count; //we update count after using it to name the object, so we start counting from 1
 
 		m_gameObjects.push_back(std::make_unique<GameObject>(std::move(name), std::move(primitive)));
-		return m_gameObjects.back().get();
+		GameObject* created = m_gameObjects.back().get();
+		const glm::vec3& pos = created->GetTransform().position;
+		BB_LOG("%s created at (%.2f, %.2f, %.2f)", created->GetName().c_str(), pos.x, pos.y, pos.z);
+		return created;
 	}
 
 	void Scene::DestroyGameObject(GameObject* gameObject) {

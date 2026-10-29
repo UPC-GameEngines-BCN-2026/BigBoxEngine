@@ -6,6 +6,10 @@
 
 #include <imgui.h>
 
+//engine includes
+#include "Core/Log.h"
+
+
 namespace BigBoxEditor
 {
 
@@ -24,6 +28,11 @@ The Editor keeps a list of EditorWindow and the View menu is generated from it.
         }
         virtual ~EditorWindow() = default; //virtual pointer, because EditorWindow is used in std::unique_ptr<EditorWindow>
 
+        void CheckVisibilityChanged() {
+            if (m_visible != m_wasVisible)
+                BB_LOG("%s window %s", m_name.c_str(), m_visible ? "opened" : "closed");
+            m_wasVisible = m_visible;
+        }
 
         virtual void Draw()
         {
@@ -48,7 +57,8 @@ The Editor keeps a list of EditorWindow and the View menu is generated from it.
         virtual void DrawContent() {}
 
         std::string m_name;       
-        bool m_visible;           
+        bool m_visible;
+        bool m_wasVisible;
         bool m_listedInViewMenu;  
         ImGuiWindowFlags m_flags = ImGuiWindowFlags_None;
     };

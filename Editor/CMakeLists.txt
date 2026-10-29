@@ -6,7 +6,7 @@ file(GLOB_RECURSE EDITOR_CODE CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/*.h")
 
-add_executable(Editor ${EDITOR_CODE} "Selection.h" "Windows/HierarchyWindow.h" "Windows/HierarchyWindow.cpp" "Windows/InspectorWindow.h" "Windows/InspectorWindow.cpp")
+add_executable(Editor ${EDITOR_CODE} "Selection.h" "Windows/HierarchyWindow.h" "Windows/HierarchyWindow.cpp" "Windows/InspectorWindow.h" "Windows/InspectorWindow.cpp" "Windows/ConsoleWindow.h" "Windows/ConsoleWindow.cpp")
 
 # root folder, so editor headers are included as "Editor/Windows/..."
 target_include_directories(Editor PRIVATE "${CMAKE_SOURCE_DIR}")

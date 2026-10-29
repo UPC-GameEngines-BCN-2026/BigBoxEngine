@@ -13,6 +13,7 @@
 #include "Editor/Windows/DummyWindow.h"
 #include "Editor/Windows/HierarchyWindow.h"
 #include "Editor/Windows/InspectorWindow.h"
+#include "Editor/Windows/ConsoleWindow.h"
 
 //engine includes
 #include "Primitives/PrimitivesType.h"
@@ -59,6 +60,8 @@ namespace BigBoxEditor {
         AddWindow<ScreenWindow>(*m_context.scene);
 	    AddWindow<HierarchyWindow>(*m_context.scene, m_selection);
 		AddWindow<InspectorWindow>(m_selection);
+        AddWindow<ConsoleWindow>();
+
 
         //AddWindow<DemoWindow>();
         /*for (int i = 1; i <= DUMMY_WINDOWS; ++i)
@@ -125,8 +128,10 @@ namespace BigBoxEditor {
             m_dockLayoutBuilt = true;
 		}
 
-        for (auto& window : m_windows)
+        for (auto& window : m_windows) {
             window->Draw();
+            window->CheckVisibilityChanged();
+        }
 
         ImGui::Render();
     }
@@ -171,11 +176,13 @@ namespace BigBoxEditor {
 		ImGuiID centerId    = dockspaceId;
 		ImGuiID leftId      = ImGui::DockBuilderSplitNode(centerId, ImGuiDir_Left, 0.20f, nullptr, &centerId);
 		ImGuiID rightId     = ImGui::DockBuilderSplitNode(centerId, ImGuiDir_Right, 0.25f, nullptr, &centerId);
+        ImGuiID bottomId = ImGui::DockBuilderSplitNode(centerId, ImGuiDir_Down, 0.25f, nullptr, &centerId);
 
 		ImGui::DockBuilderDockWindow("Hierarchy", leftId);
 		ImGui::DockBuilderDockWindow("Screen", centerId);
 		ImGui::DockBuilderDockWindow("Inspector", rightId);
 		ImGui::DockBuilderDockWindow("Configuration", rightId); //opens to the right of inspector
+        ImGui::DockBuilderDockWindow("Console", bottomId);
 
 		ImGui::DockBuilderFinish(dockspaceId);
 	}
