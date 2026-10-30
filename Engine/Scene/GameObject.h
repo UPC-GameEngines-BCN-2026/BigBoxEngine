@@ -6,6 +6,8 @@
 
 #include <glm/glm.hpp>
 #include "Scene/Transform.h"
+#include "Scene/MeshComponent.h"
+#include "Scene/Material.h"
 
 
 namespace BigBox
@@ -16,6 +18,7 @@ namespace BigBox
 	{
 	public:
 		GameObject(std::string name, std::unique_ptr<Primitive> primitive);
+		GameObject(std::string name, std::shared_ptr<Mesh> mesh);
 		~GameObject();
 
 		GameObject(const GameObject&) = delete;
@@ -32,7 +35,7 @@ namespace BigBox
 		Primitive* GetPrimitive() const {
 			return m_primitive.get();
 		}
-		
+
 		// Read and modify accessor for the Transform component
 		Transform& GetTransform() {
 			return m_transform;
@@ -42,10 +45,26 @@ namespace BigBox
 			return m_transform;
 		}
 
+		MeshComponent& GetMeshComponent() {
+			return m_meshComponent;
+		}
+		const MeshComponent& GetMeshComponent() const {
+			return m_meshComponent;
+		}
+
+		Material& GetMaterial() {
+			return m_material;
+		}
+		const Material& GetMaterial() const {
+			return m_material;
+		}
+
 		void Draw(const glm::mat4& view, const glm::mat4& projection);
 
 	private:
 		Transform m_transform;
+		MeshComponent m_meshComponent;
+		Material m_material;
 		std::string m_name;
 		std::unique_ptr<Primitive> m_primitive;
 	};

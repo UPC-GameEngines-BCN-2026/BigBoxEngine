@@ -5,19 +5,37 @@
 
 #include <glad/glad.h>
 #include <glm/glm.hpp>
+#include <SDL3/SDL.h>
 
 #include "Scene/GameObject.h"
 #include "Primitives/Cube.h"
 #include "Primitives/Sphere.h"
 #include "Primitives/Pyramid.h"
 #include "Primitives/Cylinder.h"
+#include "Render/Mesh.h"
+#include "Render/Texture.h"
+#include "Resources/ModelImporter.h"
+#include "Shaders/Shader.h"
 
 namespace BigBox
 {
 
+	static const char* MESH_VERTEX_SHADER_PATH   = "Data/Shaders/mesh.vert";
+	static const char* MESH_FRAGMENT_SHADER_PATH = "Data/Shaders/mesh.frag";
+	static const char* LINE_VERTEX_SHADER_PATH   = "Data/Shaders/basic.vert";
+	static const char* LINE_FRAGMENT_SHADER_PATH = "Data/Shaders/basic.frag";
+
+	static const glm::vec3 FACE_NORMALS_COLOR(0.13f, 0.75f, 0.75f);
+	static const glm::vec3 VERTEX_NORMALS_COLOR(0.6f, 0.9f, 0.65f);
+	static const glm::vec3 NORMAL_POINTS_COLOR(1.0f, 0.55f, 0.0f);
+	static const float NORMAL_POINT_SIZE = 4.0f;
+
 	Scene::Scene()
 		: m_camera(800, 600)
 	{
+		m_meshShader = std::make_unique<Shader>(MESH_VERTEX_SHADER_PATH, MESH_FRAGMENT_SHADER_PATH);
+		m_lineShader = std::make_unique<Shader>(LINE_VERTEX_SHADER_PATH, LINE_FRAGMENT_SHADER_PATH);
+		m_checkersTexture = Texture::CreateCheckers();
 	}
 
 	Scene::~Scene() = default;
@@ -41,7 +59,105 @@ namespace BigBox
 		glm::mat4 projection = m_camera.GetProjectionMatrix();
 
 		for (std::unique_ptr<GameObject>& gameObject : m_gameObjects)
-			gameObject->Draw(view, projection);
+		{
+			if (gameObject->GetPrimitive() != nullptr)
+				gameObject->Draw(view, projection);
+			else if (gameObject->GetMeshComponent().mesh != nullptr)
+				DrawMesh(*gameObject, view, projection);
+		}
+	}
+
+	void Scene::DrawMesh(const GameObject& gameObject, const glm::mat4& view, const glm::mat4& projection) const
+	{
+		const MeshComponent& meshComponent = gameObject.GetMeshComponent();
+		const Material& material = gameObject.GetMaterial();
+		const glm::mat4 model = gameObject.GetTransform().GetMatrix();
+
+		const Texture* texture = material.useCheckers ? m_checkersTexture.get() : material.albedo.get();
+
+		m_meshShader->Use();
+		m_meshShader->SetMat4("model", model);
+		m_meshShader->SetMat4("view", view);
+		m_meshShader->SetMat4("projection", projection);
+		m_meshShader->SetVec3("color", material.color);
+		m_meshShader->SetInt("albedo", 0);
+		if (texture != nullptr)
+		{
+			m_meshShader->SetInt("useTexture", 1);
+			texture->Bind(0);
+		}
+		else
+		{
+			m_meshShader->SetInt("useTexture", 0);
+		}
+
+		meshComponent.mesh->Draw();
+
+		Texture::Unbind(0);
+
+		if (meshComponent.showVertexNormals || meshComponent.showFaceNormals)
+		{
+			m_lineShader->Use();
+			m_lineShader->SetMat4("model", model);
+			m_lineShader->SetMat4("view", view);
+			m_lineShader->SetMat4("projection", projection);
+
+			if (meshComponent.showVertexNormals)
+			{
+				m_lineShader->SetVec3("color", VERTEX_NORMALS_COLOR);
+				meshComponent.mesh->DrawVertexNormals();
+			}
+			if (meshComponent.showFaceNormals)
+			{
+				m_lineShader->SetVec3("color", FACE_NORMALS_COLOR);
+				meshComponent.mesh->DrawFaceNormals();
+			}
+
+			glPointSize(NORMAL_POINT_SIZE);
+			m_lineShader->SetVec3("color", NORMAL_POINTS_COLOR);
+			if (meshComponent.showVertexNormals)
+				meshComponent.mesh->DrawVertexNormalPoints();
+			if (meshComponent.showFaceNormals)
+				meshComponent.mesh->DrawFaceNormalPoints();
+			glPointSize(1.0f);
+		}
+	}
+
+	GameObject* Scene::LoadModel(const std::string& path)
+	{
+		std::vector<ImportedMesh> importedMeshes;
+		if (!ModelImporter::Import(path, importedMeshes))
+			return nullptr;
+
+		GameObject* first = nullptr;
+		for (int i = 0; i < importedMeshes.size(); i++)
+		{
+			m_gameObjects.push_back(std::make_unique<GameObject>(importedMeshes[i].name, importedMeshes[i].mesh));
+			GameObject* gameObject = m_gameObjects.back().get();
+			gameObject->GetMaterial().albedo = importedMeshes[i].texture;
+
+			if (i == 0)
+				first = gameObject;
+		}
+		return first;
+	}
+
+	bool Scene::ApplyTexture(GameObject& gameObject, const std::string& path)
+	{
+		if (gameObject.GetMeshComponent().mesh == nullptr)
+		{
+			SDL_Log("'%s' has no mesh with texture coordinates, the texture can't be applied", gameObject.GetName().c_str());
+			return false;
+		}
+
+		std::shared_ptr<Texture> texture = Texture::LoadFromFile(path);
+		if (texture == nullptr)
+			return false;
+
+		gameObject.GetMaterial().albedo = std::move(texture);
+		gameObject.GetMaterial().useCheckers = false;
+		SDL_Log("Texture '%s' applied to '%s'", path.c_str(), gameObject.GetName().c_str());
+		return true;
 	}
 
 	GameObject* Scene::CreateGameObject(PrimitiveType type)

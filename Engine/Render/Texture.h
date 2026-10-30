@@ -1,0 +1,65 @@
+#pragma once
+
+#include <cstddef>
+#include <memory>
+#include <string>
+
+namespace BigBox
+{
+
+	enum class TextureFilter
+	{
+		Nearest,
+		Linear,
+		NearestMipmapNearest,
+		LinearMipmapNearest,
+		NearestMipmapLinear,
+		LinearMipmapLinear,
+		Count
+	};
+
+	const char* TextureFilterToName(TextureFilter filter);
+
+	class Texture
+	{
+	public:
+		static void InitLibrary();
+		static void ShutdownLibrary();
+		static int  GetLibraryVersion();
+
+		static std::shared_ptr<Texture> LoadFromFile(std::string path);
+		static std::shared_ptr<Texture> LoadFromMemory(const void* data, size_t size, const std::string& name, const std::string& extension = "");
+
+		static std::shared_ptr<Texture> CreateCheckers();
+
+		~Texture();
+
+		Texture(const Texture&) = delete;
+		Texture& operator=(const Texture&) = delete;
+
+		void Bind(unsigned int unit = 0) const;
+		static void Unbind(unsigned int unit = 0);
+
+		unsigned int GetId() const { return m_id; }
+		int GetWidth() const { return m_width; }
+		int GetHeight() const { return m_height; }
+		const std::string& GetPath() const { return m_path; }
+
+		TextureFilter GetMinFilter() const { return m_minFilter; }
+		TextureFilter GetMagFilter() const { return m_magFilter; }
+		void SetMinFilter(TextureFilter filter);
+		void SetMagFilter(TextureFilter filter);
+
+	private:
+		Texture(std::string path, int width, int height, const unsigned char* rgbaPixels);
+
+		unsigned int m_id = 0;
+		int m_width = 0;
+		int m_height = 0;
+		std::string m_path;
+
+		TextureFilter m_minFilter = TextureFilter::LinearMipmapLinear;
+		TextureFilter m_magFilter = TextureFilter::Linear;
+	};
+
+}

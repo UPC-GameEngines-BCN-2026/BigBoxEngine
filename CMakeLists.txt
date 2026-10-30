@@ -21,6 +21,7 @@ add_subdirectory(Engine)
 add_subdirectory(Editor)
 
 file(COPY ${CMAKE_SOURCE_DIR}/Data DESTINATION ${CMAKE_BINARY_DIR})
+file(COPY ${CMAKE_SOURCE_DIR}/Assets DESTINATION ${CMAKE_BINARY_DIR})
 
 configure_file(
     "${CMAKE_SOURCE_DIR}/launch.vs.json"
