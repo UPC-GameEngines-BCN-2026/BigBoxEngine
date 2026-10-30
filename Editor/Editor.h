@@ -60,6 +60,7 @@ namespace BigBoxEditor
         void DrawHelpMenu();
         bool LoadHelpMenu(const char* path);
 		void BuildDefaultDockLayout(ImGuiID dockspaceId);
+        void HandleDroppedFile(const std::string& path);
 
         BigBox::EngineContext m_context;
 	    Selection m_selection; //windows references this, therefore it must be declared before the windows vector, so that it is constructed first and destroyed last

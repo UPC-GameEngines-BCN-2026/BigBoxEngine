@@ -2,6 +2,8 @@
 
 #include <glad/glad.h>
 
+#include "Render/Texture.h"
+#include "Resources/ModelImporter.h"
 #include "Scene/Scene.h"
 
 namespace BigBox
@@ -62,7 +64,13 @@ namespace BigBox
         glViewport(0, 0, pixelW, pixelH);
 
         m_timer.Init();
+
+        Texture::InitLibrary();
+        ModelImporter::InitLibrary();
+
         m_scene = std::make_unique<Scene>(); // needs GL loaded: it creates meshes and shaders
+        if (m_scene->LoadModel(DEFAULT_MODEL_PATH) == nullptr)
+            SDL_Log("Could not load the default model '%s'", DEFAULT_MODEL_PATH);
 
         m_context.window    = m_window;
         m_context.glContext = m_glContext;
@@ -77,9 +85,16 @@ namespace BigBox
     void Application::Shutdown()
     {
         // GL resources must be released while the context still exists
+        const bool wasInitialised = m_scene != nullptr;
         m_scene.reset();
         m_context = EngineContext{};
         m_running = false;
+
+        if (wasInitialised)
+        {
+            ModelImporter::ShutdownLibrary();
+            Texture::ShutdownLibrary();
+        }
 
         if (m_glContext != nullptr)
         {
