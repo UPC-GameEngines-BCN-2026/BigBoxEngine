@@ -170,4 +170,14 @@ namespace BigBox
 		m_target = m_position + direction;
     }
 
+    void Camera::FocusAt(const glm::vec3& target)
+    {
+		glm::vec3 direction = CalculateDirection(m_yaw, m_pitch);
+		m_target = target; // Set the target to the specified point
+
+        // Place the camera X units away from the target
+		const float focusDistance = 5.0f;
+		m_position = m_target - direction * focusDistance; 
+	}
+
 } // namespace BigBox

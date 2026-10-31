@@ -1,4 +1,5 @@
 #include "Editor/Windows/ScreenWindow.h"
+#include "Scene/GameObject.h"
 
 #include<glm/glm.hpp>
 #include <sdl3/SDL.h>
@@ -7,8 +8,10 @@
 namespace BigBoxEditor
 {
 
-	ScreenWindow::ScreenWindow(BigBox::Scene& scene)
-		:EditorWindow("Screen"), m_scene(scene)
+	ScreenWindow::ScreenWindow(BigBox::Scene& scene, Selection& selection)
+		:EditorWindow("Screen"),
+		m_scene(scene),
+		m_selection(selection)
 	{
 	}
 
@@ -111,6 +114,16 @@ namespace BigBoxEditor
 				case SDLK_Q:
 					m_scene.GetCamera().MoveVertical(-movementSpeed);
 					break;
+				case SDLK_F:
+					// Focus on the selected GameObject if any
+					if (m_selection.gameObject != nullptr)
+					{
+						glm::vec3 targetPosition = 
+							m_selection.gameObject->GetTransform().position;
+
+						m_scene.GetCamera().FocusAt(targetPosition);
+					}
+					break;
 				default:
 					break;
 			}
@@ -162,7 +175,7 @@ namespace BigBoxEditor
 
 			// Rotate the camera based on the mouse movement
 			m_scene.GetCamera().Rotate(deltaX, deltaY);
-			SDL_Log("Mouse delta : % .2f, % .2f", deltaX, deltaY);
+			//SDL_Log("Mouse delta : % .2f, % .2f", deltaX, deltaY);
 		}
 	}
 

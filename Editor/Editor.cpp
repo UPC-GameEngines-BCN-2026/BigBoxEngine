@@ -56,7 +56,7 @@ namespace BigBoxEditor {
         }
 
         AddWindow<ConfigurationWindow>(m_context, m_engineInfo);
-        AddWindow<ScreenWindow>(*m_context.scene);
+        AddWindow<ScreenWindow>(*m_context.scene, m_selection);
 	    AddWindow<HierarchyWindow>(*m_context.scene, m_selection);
 		AddWindow<InspectorWindow>(m_selection);
 

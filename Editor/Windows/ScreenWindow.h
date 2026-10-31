@@ -8,6 +8,7 @@
 
 #include "Editor/EditorWindow.h"
 #include "Render/Framebuffer.h"
+#include "Editor/Selection.h"
 #include "Scene/Scene.h"
 
 namespace BigBoxEditor
@@ -17,7 +18,7 @@ namespace BigBoxEditor
 	class ScreenWindow : public EditorWindow
 	{
 	public:
-		explicit ScreenWindow(BigBox::Scene& scene);
+		explicit ScreenWindow(BigBox::Scene& scene, Selection& selection);
 
 	protected:
 		void DrawContent() override;
@@ -25,6 +26,7 @@ namespace BigBoxEditor
 
 	private:
 		BigBox::Scene& m_scene;
+		Selection& m_selection;
 		BigBox::Framebuffer m_framebuffer;
 
 		bool m_cameraControll = false;

@@ -20,6 +20,7 @@ namespace BigBox
 	    void MoveSides(float distance);
 	    void MoveVertical(float distance);
 		void Zoom(float amount);
+		void FocusAt(const glm::vec3& target);
 
 
     private:
