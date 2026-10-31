@@ -130,6 +130,39 @@ namespace BigBoxEditor
 		}
 
 		// Handle mouse button down event to start camera control when clicking inside the window
+		//Start orbiting when Alt + left clic is pressed
+		if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN &&
+			event.button.button == SDL_BUTTON_LEFT &&
+			(SDL_GetModState() & SDL_KMOD_ALT) &&
+			m_hovered)
+		{
+			m_orbiting = true;
+			m_lasMouseX = static_cast<float>(event.button.x);
+			m_lasMouseY = static_cast<float>(event.button.y);
+		}
+
+		//Stop orbiting when the left mouse button is released
+		if (event.type == SDL_EVENT_MOUSE_BUTTON_UP &&
+			event.button.button == SDL_BUTTON_LEFT)
+		{
+			m_orbiting = false;
+		}
+
+		//Orbit camera while moving the mouse
+		if(event.type == SDL_EVENT_MOUSE_MOTION && m_orbiting)
+		{
+			float mouseX = static_cast<float>(event.motion.x);
+			float mouseY = static_cast<float>(event.motion.y);
+
+			float deltaX = mouseX - m_lasMouseX;
+			float deltaY = m_lasMouseY - mouseY;
+
+			m_scene.GetCamera().Orbit(deltaX, deltaY);
+
+			m_lasMouseX = mouseX;
+			m_lasMouseY = mouseY;
+		}
+		
 		if(event.type == SDL_EVENT_MOUSE_BUTTON_DOWN &&
 		   event.button.button == SDL_BUTTON_RIGHT)
 		{

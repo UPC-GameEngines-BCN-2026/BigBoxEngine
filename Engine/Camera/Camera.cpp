@@ -180,4 +180,20 @@ namespace BigBox
 		m_position = m_target - direction * focusDistance; 
 	}
 
+    void Camera::Orbit(float deltaX, float deltaY)
+    {
+       const float sensitivity = 0.1f; // Adjust this value to control orbit speed
+
+        m_yaw += deltaX * sensitivity;
+        m_pitch += deltaY * sensitivity;
+
+		m_pitch = glm::clamp(m_pitch, -89.0f, 89.0f); //Limit vertical rotation to avoid flipping
+       
+		// Calculate direction and current distance to the target
+        glm::vec3 direction = CalculateDirection(m_yaw, m_pitch);
+		float distance = glm::length(m_target - m_position);
+        
+		m_position = m_target - direction * distance; //Move around the target
+	}
+
 } // namespace BigBox

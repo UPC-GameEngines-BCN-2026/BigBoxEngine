@@ -36,6 +36,9 @@ namespace BigBoxEditor
 		float m_lasMouseX = 0.0f;
 		float m_lasMouseY = 0.0f;
 		uint64_t m_lastFrameTicks = 0; // To calculate delta time for camera movement
+
+		// Orbit camera control variables
+		bool m_orbiting = false;
 	};
 
 } // namespace BigBoxEditor
