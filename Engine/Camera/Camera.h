@@ -19,6 +19,7 @@ namespace BigBox
 	    void MoveForward(float distance);
 	    void MoveSides(float distance);
 	    void MoveVertical(float distance);
+		void Zoom(float amount);
 
 
     private:

@@ -133,6 +133,12 @@ namespace BigBoxEditor
 			m_cameraControll = false;
 		}
 
+		if(event.type == SDL_EVENT_MOUSE_WHEEL && m_hovered)
+		{
+			const float zoomSpeed = 0.5f; // Adjust the zoom speed as needed
+
+			m_scene.GetCamera().Zoom(event.wheel.y * zoomSpeed);
+		}
 
 		if(m_cameraControll && event.type == SDL_EVENT_MOUSE_MOTION)
 		{

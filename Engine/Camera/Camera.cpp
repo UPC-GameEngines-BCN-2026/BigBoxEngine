@@ -158,4 +158,16 @@ namespace BigBox
         m_target = m_position + CalculateDirection(m_yaw, m_pitch); 
     }
 
+    void Camera::Zoom(float amount)
+    {
+
+		glm::vec3 direction = CalculateDirection(m_yaw, m_pitch);
+
+		// Move the camera forward or backward along its viewing direction
+        m_position += direction * amount;
+
+        // Update the target position based on the new camera position
+		m_target = m_position + direction;
+    }
+
 } // namespace BigBox
