@@ -106,6 +106,19 @@ namespace BigBox
         );
     }
 
+    void Shader::SetInt(
+        const std::string& name,
+        int value
+    ) const
+    {
+        GLint location = glGetUniformLocation(
+            m_program,
+            name.c_str()
+        );
+
+        glUniform1i(location, value);
+    }
+
     GLuint Shader::CompileShader(
         GLenum type,
         const std::string& source

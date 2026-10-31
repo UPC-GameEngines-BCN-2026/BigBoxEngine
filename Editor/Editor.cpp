@@ -15,7 +15,9 @@
 #include "Editor/Windows/InspectorWindow.h"
 
 //engine includes
+#include "Core/FileUtils.h"
 #include "Primitives/PrimitivesType.h"
+#include "Scene/GameObject.h"
 #include "Scene/Scene.h"
 
 namespace BigBoxEditor {
@@ -104,9 +106,47 @@ namespace BigBoxEditor {
     {
         ImGui_ImplSDL3_ProcessEvent(&event);
 
+        if (event.type == SDL_EVENT_DROP_FILE && event.drop.data != nullptr)
+            HandleDroppedFile(event.drop.data);
+
         for (auto& m_windows : m_windows)
         {
             m_windows->ProcessEvent(event);
+        }
+    }
+
+    void Editor::HandleDroppedFile(const std::string& path)
+    {
+        const std::string extension = BigBox::FileUtils::GetExtension(path);
+        SDL_Log("File dropped: '%s'", path.c_str());
+
+        if (extension == "fbx")
+        {
+            BigBox::GameObject* gameObject = m_context.scene->LoadModel(path);
+            if (gameObject != nullptr)
+                m_selection.gameObject = gameObject;
+        }
+        else if (extension == "png")
+        {
+            if (m_selection.gameObject == nullptr)
+            {
+                SDL_Log("Select a GameObject before dropping a texture");
+                return;
+            }
+            m_context.scene->ApplyTexture(*m_selection.gameObject, path);
+        }
+        else if (extension == "dds")
+        {
+            if (m_selection.gameObject == nullptr)
+            {
+                SDL_Log("Select a GameObject before dropping a texture");
+                return;
+            }
+            m_context.scene->ApplyTexture(*m_selection.gameObject, path);
+        }
+        else
+        {
+            SDL_Log("Unsupported file type '.%s' (supported: .fbx, .png, .dds)", extension.c_str());
         }
     }
 

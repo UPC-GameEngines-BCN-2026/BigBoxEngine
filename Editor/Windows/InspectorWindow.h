@@ -16,6 +16,8 @@ namespace BigBoxEditor
 	private:
 
 		void DrawTransform(BigBox::GameObject& gameObject);
+		void DrawMesh(BigBox::GameObject& gameObject);
+		void DrawMaterial(BigBox::GameObject& gameObject);
 		Selection& m_selection;
 	};
 } // namespace BigBoxEditor
