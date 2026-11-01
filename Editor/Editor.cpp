@@ -111,7 +111,7 @@ namespace BigBoxEditor {
         ImGui_ImplSDL3_ProcessEvent(&event);
 
         if (event.type == SDL_EVENT_DROP_FILE && event.drop.data != nullptr)
-            HandleDroppedFile(event.drop.data);
+            ImportFile(event.drop.data, ImportSource::DragAndDrop);
 
         for (auto& m_windows : m_windows)
         {
@@ -119,39 +119,89 @@ namespace BigBoxEditor {
         }
     }
 
-    void Editor::HandleDroppedFile(const std::string& path)
+    void Editor::ImportFile(const std::string& path, ImportSource import)
     {
         const std::string extension = BigBox::FileUtils::GetExtension(path);
-        SDL_Log("File dropped: '%s'", path.c_str());
+		const char* sourceName = (import == ImportSource::DragAndDrop) ? "drag-and-drop" : "file dialog";
+        BB_LOG("File imported (%s): '%s'", sourceName, path.c_str());
 
         if (extension == "fbx")
         {
             BigBox::GameObject* gameObject = m_context.scene->LoadModel(path);
             if (gameObject != nullptr)
                 m_selection.gameObject = gameObject;
+            else
+				BB_ERROR("Failed to load model '%s'", BigBox::FileUtils::GetFileName(path).c_str());
         }
-        else if (extension == "png")
+        else if (extension == "png" || extension == "jpg" || extension == "jpeg" || extension == "dds")
         {
             if (m_selection.gameObject == nullptr)
             {
-                SDL_Log("Select a GameObject before dropping a texture");
-                return;
-            }
-            m_context.scene->ApplyTexture(*m_selection.gameObject, path);
-        }
-        else if (extension == "dds")
-        {
-            if (m_selection.gameObject == nullptr)
-            {
-                SDL_Log("Select a GameObject before dropping a texture");
+                BB_WARN("Texture '%s' ignored. Select a GameObject first", BigBox::FileUtils::GetFileName(path).c_str());
                 return;
             }
             m_context.scene->ApplyTexture(*m_selection.gameObject, path);
         }
         else
         {
-            SDL_Log("Unsupported file type '.%s' (supported: .fbx, .png, .dds)", extension.c_str());
+            BB_WARN("Unsupported file type '.%s' (supported: .fbx, .png, .jpg, .jpeg, .dds)", extension.c_str());
         }
+    }
+
+    void Editor::OpenFileDialog()
+    {
+        static const SDL_DialogFileFilter filters[] = {
+            { "Model Files", "fbx" }/*,
+            { "Texture Files", "png;jpg;jpeg;dds" }*/
+		};
+
+		BB_LOG("Opening file dialog to import a model file");
+		SDL_ShowOpenFileDialog(OnFileDialogClosed, this, m_context.window, filters, 1, nullptr, false);
+	}
+
+    void SDLCALL Editor::OnFileDialogClosed(void* userdata, const char* const* filelist, int filter)
+    {
+        Editor* editor = static_cast<Editor*>(userdata);
+		std::lock_guard<std::mutex> lock(editor->m_dialogMutex);
+
+        if (filelist == nullptr) {
+			editor->m_dialogError = SDL_GetError();
+        }
+        else if (filelist[0] == nullptr) {
+            editor->m_dialogCancelled = true;
+        }
+        else {
+            for (int i = 0; filelist[i] != nullptr; ++i)
+                editor->m_dialogPaths.push_back(filelist[i]);
+        }
+	}
+
+    void Editor::ProcessFileDialogResult() {
+		std::vector<std::string> paths;
+        bool cancelled;
+		std::string error;
+        {
+			std::lock_guard<std::mutex> lock(m_dialogMutex);
+            paths = std::move(m_dialogPaths);
+			cancelled = m_dialogCancelled;
+			m_dialogCancelled = false;
+			error.swap(m_dialogError);
+        }
+
+        if (!error.empty()) {
+            BB_ERROR("File dialog error: %s", error.c_str());
+        }
+        if (cancelled) {
+            BB_LOG("File dialog cancelled");
+        }
+        for (const std::string& path : paths) {
+            if (BigBox::FileUtils::GetExtension(path) != "fbx") {
+                BB_WARN("File dialog: unsupported file type '%s' (only .fbx is supported)", path.c_str());
+                continue;
+			}
+            ImportFile(path, ImportSource::FileDialog);
+		}
+
     }
 
     void Editor::Update()
@@ -159,6 +209,11 @@ namespace BigBoxEditor {
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplSDL3_NewFrame();
         ImGui::NewFrame();
+        ProcessFileDialogResult();
+
+        if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_I, ImGuiInputFlags_RouteGlobal))
+			OpenFileDialog();
+
 
         DrawMainMenuBar();
 		ImGuiID dockspaceId = ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(), ImGuiDockNodeFlags_PassthruCentralNode);
@@ -242,6 +297,8 @@ namespace BigBoxEditor {
                     }
                     ImGui::EndMenu();
                 }
+                if (ImGui::MenuItem("Import Model (.fbx)", "Ctrl+I"))
+					OpenFileDialog();
 			    ImGui::EndMenu();
             }
 

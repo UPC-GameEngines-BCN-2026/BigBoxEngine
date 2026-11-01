@@ -16,7 +16,9 @@ namespace BigBox {
 		void Add(LogLevel level, const char* fmt, ...);
 		const std::deque<LogEntry>& GetEntries();
 		void Clear();
+		void CaptureSDLLogs();
 	}
+
 } // namespace BigBox
 
 #define BB_LOG(...)	BigBox::Log::Add(BigBox::LogLevel::Info,	__VA_ARGS__)

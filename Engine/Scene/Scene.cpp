@@ -13,6 +13,7 @@
 #include "Primitives/Pyramid.h"
 #include "Primitives/Cylinder.h"
 #include "Core/Log.h"
+#include "Core/FileUtils.h"
 #include "Render/Mesh.h"
 #include "Render/Texture.h"
 #include "Resources/ModelImporter.h"
@@ -140,6 +141,7 @@ namespace BigBox
 			if (i == 0)
 				first = gameObject;
 		}
+		BB_LOG("Model '%s' loaded with %d meshes", FileUtils::GetFileName(path).c_str(), static_cast<int>(importedMeshes.size()));
 		return first;
 	}
 
@@ -147,7 +149,7 @@ namespace BigBox
 	{
 		if (gameObject.GetMeshComponent().mesh == nullptr)
 		{
-			SDL_Log("'%s' has no mesh with texture coordinates, the texture can't be applied", gameObject.GetName().c_str());
+			BB_WARN("'%s' has no mesh with texture coordinates, the texture can't be applied", gameObject.GetName().c_str());
 			return false;
 		}
 
@@ -157,7 +159,7 @@ namespace BigBox
 
 		gameObject.GetMaterial().albedo = std::move(texture);
 		gameObject.GetMaterial().useCheckers = false;
-		SDL_Log("Texture '%s' applied to '%s'", path.c_str(), gameObject.GetName().c_str());
+		BB_LOG("Texture '%s' applied to '%s'", path.c_str(), gameObject.GetName().c_str());
 		return true;
 	}
 
@@ -200,8 +202,15 @@ namespace BigBox
 			return object.get() == gameObject;
 			});
 
-		if (it != m_gameObjects.end())
+		if (it == m_gameObjects.end()) {
+			BB_WARN("GameObject not found in the scene");
+			return;
+		}
+
+		if (it != m_gameObjects.end()) {
+			BB_LOG("GameObject '%s' destroyed", gameObject->GetName().c_str());
 			m_gameObjects.erase(it); //unique_ptr deletes GameObject -> Primitive -> Mesh -> OpenGL buffers
+		}
 	}
 
 

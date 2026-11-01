@@ -3,6 +3,9 @@
 
 #include "Core/Application.h"
 #include "Editor/Editor.h"
+#include "Core/Log.h"
+
+
 
 static const char* WINDOW_TITLE  = "BigBoxEngine"; //temporary values, overwritten by engine.json
 static const int   WINDOW_WIDTH  = 1280;
@@ -10,6 +13,8 @@ static const int   WINDOW_HEIGHT = 720;
 
 int main(int argc, char* argv[])
 {
+    void BigBox::Log::CaptureSDLLogs();
+
     // The engine owns the window, the GL context and the engine-wide systems. The editor only gets pointers to them.
     BigBox::Application app;
     if (!app.Init(WINDOW_TITLE, WINDOW_WIDTH, WINDOW_HEIGHT))

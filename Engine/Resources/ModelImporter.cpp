@@ -13,6 +13,7 @@
 #include "Core/FileUtils.h"
 #include "Render/Mesh.h"
 #include "Render/Texture.h"
+#include "Core/Log.h"
 
 namespace BigBox
 {
@@ -23,16 +24,20 @@ namespace BigBox
 		aiProcess_JoinIdenticalVertices |
 		aiProcess_SortByPType;
 
-	class SdlLogStream : public Assimp::LogStream
+	class ConsoleLogStream : public Assimp::LogStream
 	{
 	public:
+		explicit ConsoleLogStream(LogLevel level) : m_level(level) {}
+
 		void write(const char* message) override
 		{
 			std::string text = message;
 			while (!text.empty() && (text.back() == '\n' || text.back() == '\r'))
 				text.pop_back();
-			SDL_Log("[Assimp] %s", text.c_str());
+			Log::Add(m_level, "[Assimp] %s", text.c_str());
 		}
+	private:
+		LogLevel m_level;
 	};
 
 	static std::shared_ptr<Mesh> CreateMesh(const aiMesh& source)
@@ -68,7 +73,7 @@ namespace BigBox
 			indices.push_back(face.mIndices[2]);
 		}
 
-		SDL_Log("Mesh '%s': %u vertices, %u triangles%s%s%s", source.mName.C_Str(), source.mNumVertices,
+		BB_LOG("Mesh '%s': %u vertices, %u triangles%s%s%s", source.mName.C_Str(), source.mNumVertices,
 			static_cast<unsigned int>(indices.size() / 3),
 			source.HasNormals() ? ", normals" : "",
 			source.HasTextureCoords(0) ? ", uvs" : "",
@@ -91,7 +96,7 @@ namespace BigBox
 				return Texture::LoadFromMemory(embedded->pcData, embedded->mWidth,
 					std::string(texturePath.C_Str()) + " (embedded)", embedded->achFormatHint);
 
-			SDL_Log("Embedded texture '%s' is not compressed, it is not supported yet", texturePath.C_Str());
+			BB_WARN("Embedded texture '%s' is not compressed, it is not supported yet", texturePath.C_Str());
 			return nullptr;
 		}
 
@@ -108,7 +113,7 @@ namespace BigBox
 				return Texture::LoadFromFile(candidate);
 		}
 
-		SDL_Log("Texture '%s' of material '%s' not found", original.c_str(), material.GetName().C_Str());
+		BB_WARN("Texture '%s' of material '%s' not found", original.c_str(), material.GetName().C_Str());
 		return nullptr;
 	}
 
@@ -143,10 +148,11 @@ namespace BigBox
 	void ModelImporter::InitLibrary()
 	{
 		Assimp::DefaultLogger::create(nullptr, Assimp::Logger::NORMAL, 0);
-		Assimp::DefaultLogger::get()->attachStream(new SdlLogStream(),
-			Assimp::Logger::Info | Assimp::Logger::Warn | Assimp::Logger::Err);
+		Assimp::DefaultLogger::get()->attachStream(new ConsoleLogStream(LogLevel::Info), Assimp::Logger::Info);
+		Assimp::DefaultLogger::get()->attachStream(new ConsoleLogStream(LogLevel::Warning), Assimp::Logger::Warn);
+		Assimp::DefaultLogger::get()->attachStream(new ConsoleLogStream(LogLevel::Error), Assimp::Logger::Err);
 
-		SDL_Log("Assimp initialised (version %u.%u.%u)", aiGetVersionMajor(), aiGetVersionMinor(), aiGetVersionPatch());
+		BB_LOG("Assimp initialised (version %u.%u.%u)", aiGetVersionMajor(), aiGetVersionMinor(), aiGetVersionPatch());
 	}
 
 	void ModelImporter::ShutdownLibrary()
@@ -156,13 +162,13 @@ namespace BigBox
 
 	bool ModelImporter::Import(const std::string& path, std::vector<ImportedMesh>& outMeshes)
 	{
-		SDL_Log("Importing model '%s'", path.c_str());
+		BB_LOG("Importing model '%s'", path.c_str());
 
 		Assimp::Importer importer;
 		const aiScene* scene = importer.ReadFile(path, IMPORT_FLAGS);
 		if (scene == nullptr || scene->mRootNode == nullptr || (scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE) != 0)
 		{
-			SDL_Log("Could not import '%s': %s", path.c_str(), importer.GetErrorString());
+			BB_ERROR("Could not import '%s': %s", path.c_str(), importer.GetErrorString());
 			return false;
 		}
 
@@ -177,7 +183,7 @@ namespace BigBox
 		const size_t previousCount = outMeshes.size();
 		ProcessNode(*scene->mRootNode, *scene, FileUtils::GetFileNameWithoutExtension(path), meshes, textures, outMeshes);
 
-		SDL_Log("Model '%s' imported: %u meshes, %u materials",
+		BB_LOG("Model '%s' imported: %u meshes, %u materials",
 			FileUtils::GetFileName(path).c_str(), scene->mNumMeshes, scene->mNumMaterials);
 
 		return outMeshes.size() > previousCount;

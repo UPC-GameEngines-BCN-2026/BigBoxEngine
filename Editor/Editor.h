@@ -4,6 +4,7 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include <mutex>
 
 #include <SDL3/SDL.h>
 
@@ -21,10 +22,12 @@ namespace BigBoxEditor
     struct HelpMenuItem
     {
         std::string label;
-        std::string url;    
-        std::string action; 
+        std::string url;
+        std::string action;
         bool separator = false;
     };
+
+    enum class ImportSource { DragAndDrop, FileDialog };
 
     class Editor
     {
@@ -60,7 +63,21 @@ namespace BigBoxEditor
         void DrawHelpMenu();
         bool LoadHelpMenu(const char* path);
 		void BuildDefaultDockLayout(ImGuiID dockspaceId);
-        void HandleDroppedFile(const std::string& path);
+        
+        void ImportFile(const std::string& path, ImportSource source);
+		
+		// File dialog callback
+        void OpenFileDialog(); //as of now, this is only used to open a model file, but it could be extended to open other types of files in the future
+		void ProcessFileDialogResult();
+		
+        static void SDLCALL OnFileDialogClosed(void* userdata, const char* const* filelist, int filter);
+        
+		std::mutex m_dialogMutex;
+		std::vector<std::string> m_dialogPaths;
+		bool m_dialogCancelled = false;
+        std::string m_dialogError;
+
+		//end of file dialog callback
 
         BigBox::EngineContext m_context;
 	    Selection m_selection; //windows references this, therefore it must be declared before the windows vector, so that it is constructed first and destroyed last

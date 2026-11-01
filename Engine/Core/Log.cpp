@@ -19,7 +19,7 @@ namespace BigBox::Log {
 	}
 
 	void CaptureSDLLogs() {
-		s_defaultUserdata = SDL_GetDefaultLogOutputFunction();
+		s_defaultOutput = SDL_GetDefaultLogOutputFunction();
 		SDL_SetLogOutputFunction(SDLLogCallback, nullptr);
 	}
 

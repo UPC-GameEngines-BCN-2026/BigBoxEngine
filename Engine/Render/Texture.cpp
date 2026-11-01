@@ -8,6 +8,7 @@
 #include <SDL3/SDL.h>
 
 #include "Core/FileUtils.h"
+#include "Core/Log.h"
 
 namespace BigBox
 {
@@ -78,7 +79,7 @@ namespace BigBox
 		void* data = SDL_LoadFile(path.c_str(), &size);
 		if (data == nullptr)
 		{
-			SDL_Log("Texture: could not open '%s': %s", path.c_str(), SDL_GetError());
+			BB_ERROR("Texture: could not open '%s': %s", path.c_str(), SDL_GetError());
 			return nullptr;
 		}
 
@@ -95,14 +96,14 @@ namespace BigBox
 
 		if (!ilLoadL(ToDevILType(extension), data, static_cast<ILuint>(size)))
 		{
-			SDL_Log("Texture: DevIL could not decode '%s' (error 0x%04X)", name.c_str(), ilGetError());
+			BB_ERROR("Texture: DevIL could not decode '%s' (error 0x%04X)", name.c_str(), ilGetError());
 			ilDeleteImages(1, &image);
 			return nullptr;
 		}
 
 		if (!ilConvertImage(IL_RGBA, IL_UNSIGNED_BYTE))
 		{
-			SDL_Log("Texture: could not convert '%s' to RGBA (error 0x%04X)", name.c_str(), ilGetError());
+			BB_ERROR("Texture: could not convert '%s' to RGBA (error 0x%04X)", name.c_str(), ilGetError());
 			ilDeleteImages(1, &image);
 			return nullptr;
 		}
@@ -113,7 +114,7 @@ namespace BigBox
 		std::shared_ptr<Texture> texture(new Texture(name, width, height, ilGetData()));
 		ilDeleteImages(1, &image);
 
-		SDL_Log("Texture loaded: '%s' (%dx%d)", name.c_str(), width, height);
+		BB_LOG("Texture loaded: '%s' (%dx%d)", name.c_str(), width, height);
 		return texture;
 	}
 
