@@ -1,7 +1,11 @@
 #include "Editor/Windows/InspectorWindow.h"
 #include <imgui.h>
 
+#include <cstdint>
+
 //engine includes
+#include "Render/Mesh.h"
+#include "Render/Texture.h"
 #include "Scene/GameObject.h"
 #include "Scene/Transform.h"
 #include "Core/Log.h"
@@ -20,6 +24,62 @@ namespace BigBoxEditor {
 		ImGui::Separator();
 
 		DrawTransform(*gameObject);
+
+		if (gameObject->GetMeshComponent().mesh != nullptr) {
+			DrawMesh(*gameObject);
+			DrawMaterial(*gameObject);
+		}
+	}
+
+	void InspectorWindow::DrawMesh(BigBox::GameObject& gameObject) {
+		if (!ImGui::CollapsingHeader("Mesh", ImGuiTreeNodeFlags_DefaultOpen)) {
+			return;
+		}
+		BigBox::MeshComponent& meshComponent = gameObject.GetMeshComponent();
+		const BigBox::Mesh& mesh = *meshComponent.mesh;
+
+		ImGui::Text("Name: %s", mesh.GetName().c_str());
+		ImGui::Text("Vertices: %d", mesh.GetVertexCount());
+		ImGui::Text("Triangles: %d", mesh.GetTriangleCount());
+		ImGui::Text("Normals: %s  UVs: %s  Colors: %s",
+			mesh.HasNormals() ? "yes" : "no",
+			mesh.HasTexCoords() ? "yes" : "no",
+			mesh.HasColors() ? "yes" : "no");
+
+		ImGui::Checkbox("Vertex normals", &meshComponent.showVertexNormals);
+		ImGui::SameLine();
+		ImGui::Checkbox("Face normals", &meshComponent.showFaceNormals);
+	}
+
+	void InspectorWindow::DrawMaterial(BigBox::GameObject& gameObject) {
+		if (!ImGui::CollapsingHeader("Material", ImGuiTreeNodeFlags_DefaultOpen)) {
+			return;
+		}
+		BigBox::Material& material = gameObject.GetMaterial();
+
+		ImGui::ColorEdit3("Color", &material.color.x);
+		ImGui::Checkbox("Use checkers texture", &material.useCheckers);
+
+		BigBox::Texture* albedo = material.albedo.get();
+		if (albedo == nullptr) {
+			ImGui::TextDisabled("No albedo texture. Drop a PNG/DDS file on the window");
+			return;
+		}
+
+		ImGui::TextWrapped("Albedo: %s", albedo->GetPath().c_str());
+		ImGui::Text("Size: %d x %d", albedo->GetWidth(), albedo->GetHeight());
+
+		const char* filters[] = { "Nearest", "Linear", "Nearest Mipmap Nearest", "Linear Mipmap Nearest", "Nearest Mipmap Linear", "Linear Mipmap Linear" };
+		int minFilter = (int)albedo->GetMinFilter();
+		if (ImGui::Combo("Min filter", &minFilter, filters, 6))
+			albedo->SetMinFilter((BigBox::TextureFilter)minFilter);
+
+		bool magNearest = albedo->GetMagFilter() == BigBox::TextureFilter::Nearest;
+		if (ImGui::Checkbox("Nearest mag filter (pixelated)", &magNearest))
+			albedo->SetMagFilter(magNearest ? BigBox::TextureFilter::Nearest : BigBox::TextureFilter::Linear);
+
+		const float previewSize = 128.0f;
+		ImGui::Image((ImTextureID)(intptr_t)albedo->GetId(), ImVec2(previewSize, previewSize), ImVec2(0, 1), ImVec2(1, 0));
 	}
 
 	void InspectorWindow::DrawTransform(BigBox::GameObject& gameObject) {

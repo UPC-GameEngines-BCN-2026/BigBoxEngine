@@ -9,6 +9,12 @@
 			"features": [ "sdl3-binding", "opengl3-binding", "docking-experimental" ]
 		},
 		"imguizmo",
-		"nlohmann-json"
+		"nlohmann-json",
+		"assimp",
+		{
+			"name": "devil",
+			"default-features": false,
+			"features": [ "libpng" ]
+		}
 	]
 }

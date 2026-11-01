@@ -2,11 +2,13 @@
 
 #include <string>
 #include <utility>
+#include <cstdint>
 
 #include <imgui.h>
 
 #include "Editor/EditorWindow.h"
 #include "Render/Framebuffer.h"
+#include "Editor/Selection.h"
 #include "Scene/Scene.h"
 
 namespace BigBoxEditor
@@ -16,7 +18,7 @@ namespace BigBoxEditor
 	class ScreenWindow : public EditorWindow
 	{
 	public:
-		explicit ScreenWindow(BigBox::Scene& scene);
+		explicit ScreenWindow(BigBox::Scene& scene, Selection& selection);
 
 	protected:
 		void DrawContent() override;
@@ -24,6 +26,7 @@ namespace BigBoxEditor
 
 	private:
 		BigBox::Scene& m_scene;
+		Selection& m_selection;
 		BigBox::Framebuffer m_framebuffer;
 
 		bool m_cameraControll = false;
@@ -32,6 +35,10 @@ namespace BigBoxEditor
 		// Last mouse position, used to calculate the offset for camera rotation
 		float m_lasMouseX = 0.0f;
 		float m_lasMouseY = 0.0f;
+		uint64_t m_lastFrameTicks = 0; // To calculate delta time for camera movement
+
+		// Orbit camera control variables
+		bool m_orbiting = false;
 	};
 
 } // namespace BigBoxEditor

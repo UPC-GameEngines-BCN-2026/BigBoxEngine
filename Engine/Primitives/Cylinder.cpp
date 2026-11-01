@@ -31,7 +31,7 @@ namespace BigBox
 		const float radius = 0.5f;
 		const float halfHeight = 0.5f;
 
-		// Create vertices for the top and bottom circles
+		// Create vertices for the top and bottom circles of the cylinder
 		for (int i = 0; i <= m_segments; ++i)
 		{
 			float angle =
@@ -86,6 +86,7 @@ namespace BigBox
 			indices.push_back(topCurrent);
 		}
 
+		        // Create indices for the bottom and top caps
 		for (int i = 0; i < m_segments; ++i)
 		{
 			unsigned int bottomCurrent = i * 2;
@@ -93,12 +94,14 @@ namespace BigBox
 
 			unsigned int bottomNext = (i + 1) * 2;
 			unsigned int topNext = bottomNext + 1;
-	
+
+			// Bottom cap: triangles facing downwards
+			indices.push_back(bottomCenter);
 			indices.push_back(bottomCurrent);
 			indices.push_back(bottomNext);
-			indices.push_back(topNext);
 
-			indices.push_back(bottomCurrent);
+			// Top cap: triangles facing upwards
+			indices.push_back(topCenter);
 			indices.push_back(topNext);
 			indices.push_back(topCurrent);
 		}
