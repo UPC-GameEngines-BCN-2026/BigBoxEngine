@@ -61,6 +61,9 @@ namespace BigBox
 
 		void Draw(const glm::mat4& view, const glm::mat4& projection);
 
+		bool GetLocalBounds(glm::vec3& outMin, glm::vec3& outMax) const;
+
+
 	private:
 		Transform m_transform;
 		MeshComponent m_meshComponent;

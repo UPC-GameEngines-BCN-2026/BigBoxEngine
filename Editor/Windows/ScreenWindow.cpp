@@ -1,9 +1,15 @@
 #include "Editor/Windows/ScreenWindow.h"
-#include "Scene/GameObject.h"
-
 #include<glm/glm.hpp>
 #include <sdl3/SDL.h>
 #include <imgui.h>
+#include <ImGuizmo.h>
+
+#define GLM_ENABLE_EXPERIMENTAL
+#include <glm/gtx/euler_angles.hpp>
+#include <glm/gtc/type_ptr.hpp>
+
+#include "Core/Log.h"
+#include "Scene/GameObject.h"
 
 namespace BigBoxEditor
 {
@@ -15,9 +21,167 @@ namespace BigBoxEditor
 	{
 	}
 
+	static const char* ScreenToolToName(ScreenTool tool)
+	{
+		switch (tool)
+		{
+			case ScreenTool::Navigate: return "Navigate";
+			case ScreenTool::Translate: return "Translate";
+			case ScreenTool::Rotate: return "Rotate";
+			case ScreenTool::Scale: return "Scale";
+		}
+		return "";
+	}
+
+	void ScreenWindow::SetTool(ScreenTool tool)
+	{
+		if (m_tool == tool)
+			return;
+		m_tool = tool;
+		BB_LOG("Screen tool changed to %s", ScreenToolToName(tool));
+	}
+
+	void ScreenWindow::HandleToolShortcuts() {
+		if (!ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows))
+			return;
+
+		if (ImGui::IsKeyPressed(ImGuiKey_M, false)) SetTool(ScreenTool::Navigate);
+		if (ImGui::IsKeyPressed(ImGuiKey_T, false)) SetTool(ScreenTool::Translate);
+		if (ImGui::IsKeyPressed(ImGuiKey_R, false)) SetTool(ScreenTool::Rotate);
+		if (ImGui::IsKeyPressed(ImGuiKey_K, false)) SetTool(ScreenTool::Scale);
+	}
+
+	void ScreenWindow::DrawGizmo(const ImVec2& imagePos, const ImVec2& imageSize) {
+
+		BigBox::GameObject* gameObject = m_selection.gameObject;
+		if (gameObject == nullptr || m_tool == ScreenTool::Navigate) {
+			m_wasUsingGizmo = false;
+			return;
+		}
+
+		ImGuizmo::OPERATION operation;
+		if (m_tool == ScreenTool::Translate)	operation = ImGuizmo::TRANSLATE;
+		if (m_tool == ScreenTool::Rotate)		operation = ImGuizmo::ROTATE;
+		if (m_tool == ScreenTool::Scale)		operation = ImGuizmo::SCALE;
+
+		ImGuizmo::SetOrthographic(false);
+		ImGuizmo::SetDrawlist(); //draw in the current window, on top of every other image
+		ImGuizmo::SetRect(imagePos.x, imagePos.y, imageSize.x, imageSize.y);
+		ImGuizmo::Enable(!ImGui::GetIO().KeyAlt && !m_cameraControll); //disable gizmo when alt is pressed (orbit camera) or when moving the camera with WASD
+
+		BigBox::Camera& camera = m_scene.GetCamera();
+		const glm::mat4& view = camera.GetViewMatrix();
+		const glm::mat4& projection = camera.GetProjectionMatrix();
+
+		BigBox::Transform& transform = gameObject->GetTransform();
+		glm::mat4 model = transform.GetMatrix();
+
+		//hold ctrl to snap to grid
+		float snap[3] = { 0.5f, 0.5f, 0.5f };
+		if (m_tool == ScreenTool::Rotate)
+			snap[0] = snap[1] = snap[2] = 15.0f; //snap to 15 degrees when rotating
+		if (m_tool == ScreenTool::Scale)
+			snap[0] = snap[1] = snap[2] = 0.1f; //snap to 0.1 when scaling
+		const float* snapValues = ImGui::GetIO().KeyCtrl ? snap : nullptr;
+
+		if (ImGuizmo::Manipulate(glm::value_ptr(view), glm::value_ptr(projection), operation, ImGuizmo::LOCAL, glm::value_ptr(model), nullptr, snapValues)) {
+			if (m_tool == ScreenTool::Translate) {
+				transform.position = glm::vec3(model[3]); //extract translation from model matrix
+			}
+			else if (m_tool == ScreenTool::Scale) {
+				transform.scale = glm::vec3(glm::length(glm::vec3(model[0])),
+											glm::length(glm::vec3(model[1])),
+											glm::length(glm::vec3(model[2])));
+			}
+			else if (m_tool == ScreenTool::Rotate) {
+
+				//remove scale from the model matrix to get a pure rotation matrix
+				glm::mat4 rotation(1.0f);
+				rotation[0] = glm::vec4(glm::normalize(glm::vec3(model[0])), 0.0f);
+				rotation[1] = glm::vec4(glm::normalize(glm::vec3(model[1])), 0.0f);
+				rotation[2] = glm::vec4(glm::normalize(glm::vec3(model[2])), 0.0f);
+
+				float x, y, z;
+				glm::extractEulerAngleXYZ(rotation, x, y, z); // same x, y, z as in transform.rotation, but in radians = same x*y*z as transform::getmatrix()
+				transform.rotation = glm::degrees(glm::vec3(x, y, z));
+			}
+		}
+
+		//logs
+		const bool usingGizmo = ImGuizmo::IsUsing();
+		if (m_wasUsingGizmo && !usingGizmo) {
+			const char* name = gameObject->GetName().c_str();
+			if (m_tool == ScreenTool::Translate)
+				BB_LOG("Moved GameObject %s to position (%.2f, %.2f, %.2f)", name, transform.position.x, transform.position.y, transform.position.z);
+			else if (m_tool == ScreenTool::Rotate)
+				BB_LOG("Rotated GameObject %s to rotation (%.2f, %.2f, %.2f)", name, transform.rotation.x, transform.rotation.y, transform.rotation.z);
+			else if (m_tool == ScreenTool::Scale)
+				BB_LOG("Scaled GameObject %s to scale (%.2f, %.2f, %.2f)", name, transform.scale.x, transform.scale.y, transform.scale.z);
+		}
+		m_wasUsingGizmo = usingGizmo;
+	}
+
+
+	void ScreenWindow::DrawToolbar()
+	{
+		const ScreenTool tools[] = { ScreenTool::Navigate, ScreenTool::Translate, ScreenTool::Rotate, ScreenTool::Scale };
+		const char* toolNames[] = { "Navigate (M)", "Translate (T)", "Rotate (R)", "Scale (K)" };
+
+		for (int i = 0; i < 4; ++i)
+		{
+			const bool active = (m_tool == tools[i]);
+			if (active)
+				ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.2f, 0.6f, 0.2f, 1.0f)); // Active button color
+
+			if (ImGui::Button(toolNames[i]))
+				SetTool(tools[i]);
+
+			if (active)
+				ImGui::PopStyleColor();
+			if (i < 3) ImGui::SameLine();
+		}
+	}
+
+	void ScreenWindow::HandleMouseInput(const ImVec2& imagePos, const ImVec2& imageSize, bool imageHovered, bool gizmoVisible) {
+
+		const ImGuiIO& io = ImGui::GetIO();
+		if (!imageHovered || !ImGui::IsMouseClicked(ImGuiMouseButton_Left) || io.KeyAlt) //alt + click = orbit camera, so we don't want to select objects in that case
+			return;
+
+		if (gizmoVisible && (ImGuizmo::IsOver() || ImGuizmo::IsUsing()))
+			return; // Don't select objects if the gizmo is visible
+
+		const ImVec2 mousePos = ImGui::GetMousePos();
+		const float ndcX = 2.0f * (mousePos.x - imagePos.x) / imageSize.x  - 1.0f;
+		const float ndcY = 2.0f * 1.0f - (mousePos.y - imagePos.y) / imageSize.y;
+
+		BigBox::Camera& camera = m_scene.GetCamera();
+		const glm::mat4 invViewProj = glm::inverse(camera.GetProjectionMatrix() * camera.GetViewMatrix());
+		glm::vec4 nearPoint = invViewProj * glm::vec4(ndcX, ndcY, -1.0f, 1.0f);
+		glm::vec4 farPoint = invViewProj * glm::vec4(ndcX, ndcY, 1.0f, 1.0f);
+		nearPoint /= nearPoint.w; //perspective divide
+		farPoint /= farPoint.w;
+
+		const glm::vec3 rayOrigin = glm::vec3(nearPoint);
+		const glm::vec3 rayDirection = glm::normalize(glm::vec3(farPoint) - rayOrigin);
+
+		BigBox::GameObject* hit = m_scene.Raycast(rayOrigin, rayDirection);
+		if (hit != m_selection.gameObject) {
+			m_selection.gameObject = hit; //clicking empty space disselects
+			if (hit != nullptr)
+				BB_LOG("Selected GameObject: %s", hit->GetName().c_str());
+		}
+	}
+
+
+
 	void ScreenWindow::DrawContent()
 	{
 		m_hovered = ImGui::IsWindowHovered();
+
+		DrawToolbar();
+		HandleToolShortcuts();
+
 
 		// Continuous FPS-style movement while right-clicking
 		const Uint64 currentTicks = SDL_GetTicks();
@@ -85,6 +249,13 @@ namespace BigBoxEditor
 			ImVec2(0, 1),
 			ImVec2(1, 0)
 		);
+
+		const ImVec2 imagePos = ImGui::GetItemRectMin();
+		const bool imageHovered = ImGui::IsItemHovered();
+
+		DrawGizmo(imagePos, availableSize);
+		const bool gizmoVisible = (m_selection.gameObject != nullptr && m_tool != ScreenTool::Navigate);
+		HandleMouseInput(imagePos, availableSize, imageHovered, gizmoVisible);
 	}
 
 	void ScreenWindow::ProcessEvent(const SDL_Event& event)

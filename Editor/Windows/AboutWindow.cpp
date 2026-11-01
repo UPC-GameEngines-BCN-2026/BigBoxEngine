@@ -11,9 +11,7 @@
 namespace BigBoxEditor
 {
 
-    AboutWindow::AboutWindow(const BigBox::EngineInfo& info)
-        : EditorWindow("About", /*visible*/ false, /*listedInViewMenu*/ false)
-        , m_info(info)
+    AboutWindow::AboutWindow(const BigBox::EngineInfo& info): EditorWindow("About", false, false), m_info(info)
     {
         // "By A, B, ..., & C"
         for (size_t i = 0; i < m_info.authors.size(); ++i)

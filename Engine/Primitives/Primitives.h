@@ -11,6 +11,9 @@ namespace BigBox
 	class Primitive
 	{
 	public:
+		const glm::vec3& GetAabbMin() const { return m_aabbMin; }
+		const glm::vec3& GetAabbMax() const { return m_aabbMax; }
+
 		virtual ~Primitive();
 
 		virtual void Draw(const glm::mat4& view,
@@ -21,6 +24,10 @@ namespace BigBox
 		void SetScale(const glm::vec3& scale);	
 
 	protected:
+
+		glm::vec3 m_aabbMin{ -0.5f };
+		glm::vec3 m_aabbMax{ 0.5f };
+
 		// Relative to the working directory (project root)
 		static constexpr const char* VERTEX_SHADER_PATH   = "Data/Shaders/basic.vert";
 		static constexpr const char* FRAGMENT_SHADER_PATH = "Data/Shaders/basic.frag";

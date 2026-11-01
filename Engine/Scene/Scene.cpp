@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <string>
+#include <cfloat>
 
 #include "Scene/Scene.h"
 
@@ -67,6 +68,58 @@ namespace BigBox
 			else if (gameObject->GetMeshComponent().mesh != nullptr)
 				DrawMesh(*gameObject, view, projection);
 		}
+	}
+
+	static bool RayIntersectsAsbb(const glm::vec3& rayOrigin, const glm::vec3& rayDirection, const glm::vec3& aabbMin, const glm::vec3& aabbMax, float& outDistance) {
+		
+		float tMin = 0.0;
+		float tMax = FLT_MAX;
+
+		for (int i = 0; i < 3; ++i) {
+			if (std::abs(rayDirection[i]) < 1e-8) {
+				if (rayOrigin[i] < aabbMin[i] || rayOrigin[i] > aabbMax[i])
+					return false;
+				continue;
+			}
+			else {
+				float t1 = (aabbMin[i] - rayOrigin[i]) / rayDirection[i];
+				float t2 = (aabbMax[i] - rayOrigin[i]) / rayDirection[i];
+				if (t1 > t2) std::swap(t1, t2);
+				tMin = std::max(tMin, t1);
+				tMax = std::min(tMax, t2);
+				if (tMin > tMax)
+					return false;
+			}
+		}
+
+		outDistance = tMin;
+		return true;
+	}
+
+	GameObject* Scene::Raycast(const glm::vec3& origin, const glm::vec3& direction) const {
+		
+		GameObject* closestObject = nullptr;
+		float closestDistance = FLT_MAX;
+
+		for (const std::unique_ptr<GameObject>& gameObject : m_gameObjects) {
+			glm::vec3 aabbMin, aabbMax;
+			if (!gameObject->GetLocalBounds(aabbMin, aabbMax))
+				continue;
+
+
+			const glm::mat4 toLocal			= inverse(gameObject->GetTransform().GetMatrix());
+			const glm::vec3 localOrigin		= glm::vec3(toLocal * glm::vec4(aabbMin, 1.0f));
+			const glm::vec3 localDirection	= glm::vec3(toLocal * glm::vec4(aabbMax, 1.0f));
+
+			float distance;
+			if (RayIntersectsAsbb(origin, direction, localOrigin, localDirection, distance) && distance < closestDistance) {
+				if (distance < closestDistance) {
+					closestDistance = distance;
+					closestObject = gameObject.get();
+				}
+			}
+		}
+		return closestObject;
 	}
 
 	void Scene::DrawMesh(const GameObject& gameObject, const glm::mat4& view, const glm::mat4& projection) const

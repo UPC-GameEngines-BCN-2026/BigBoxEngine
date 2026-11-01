@@ -36,6 +36,8 @@ namespace BigBox
 
 		GameObject* LoadModel(const std::string& path);
 
+		GameObject* Raycast(const glm::vec3& origin, const glm::vec3& direction) const;
+
 		bool ApplyTexture(GameObject& gameObject, const std::string& path);
 
 		const std::vector<std::unique_ptr<GameObject>>& GetGameObjects() const {

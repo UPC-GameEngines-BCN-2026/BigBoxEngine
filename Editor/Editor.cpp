@@ -1,6 +1,7 @@
 #include "Editor/Editor.h"
 
 #include <imgui.h>
+#include <ImGuizmo.h>
 #include <imgui_impl_sdl3.h>
 #include <imgui_impl_opengl3.h>
 #include <imgui_internal.h>
@@ -64,12 +65,12 @@ namespace BigBoxEditor {
 	    AddWindow<HierarchyWindow>(*m_context.scene, m_selection);
 		AddWindow<InspectorWindow>(m_selection);
         AddWindow<ConsoleWindow>();
-
+        m_aboutWindow = AddWindow<AboutWindow>(m_engineInfo);
 
         //AddWindow<DemoWindow>();
         /*for (int i = 1; i <= DUMMY_WINDOWS; ++i)
             AddWindow<DummyWindow>("Dummy Window " + std::to_string(i));
-        m_aboutWindow = AddWindow<AboutWindow>(m_engineInfo);*/
+        */
 
         SDL_Log("Editor initialised with %d windows", static_cast<int>(m_windows.size()));
         return true;

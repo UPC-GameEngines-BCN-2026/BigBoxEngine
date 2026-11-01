@@ -11,9 +11,10 @@
 #include "Editor/Selection.h"
 #include "Scene/Scene.h"
 
+
 namespace BigBoxEditor
 {
-
+	enum class ScreenTool { Navigate, Translate, Rotate, Scale };
 	// Shows the engine Scene inside an ImGui window. The Scene belongs to the engine, this window only renders it into its own framebuffer.
 	class ScreenWindow : public EditorWindow
 	{
@@ -25,6 +26,16 @@ namespace BigBoxEditor
 		void ProcessEvent(const SDL_Event& event) override;
 
 	private:
+
+		void HandleToolShortcuts();
+		void DrawToolbar();
+		void SetTool(ScreenTool tool);
+		void DrawGizmo(const ImVec2& imagePos, const ImVec2& imageSize);
+		void HandleMouseInput(const ImVec2& imagePos, const ImVec2& imageSize, bool imageHovered, bool gizmoVisible);
+
+		ScreenTool m_tool = ScreenTool::Navigate;
+		bool m_wasUsingGizmo = false; // To avoid switching to Navigate tool when releasing the mouse after using a gizmo
+
 		BigBox::Scene& m_scene;
 		Selection& m_selection;
 		BigBox::Framebuffer m_framebuffer;

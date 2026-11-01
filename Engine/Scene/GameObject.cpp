@@ -19,6 +19,23 @@ namespace BigBox
 
 	GameObject::~GameObject() = default;
 
+
+	bool GameObject::GetLocalBounds(glm::vec3& outMin, glm::vec3& outMax) const
+	{
+		if (m_primitive != nullptr) {
+			outMin = m_primitive->GetAabbMin();
+			outMax = m_primitive->GetAabbMax();
+			return true;
+		}
+		if (m_meshComponent.mesh != nullptr) {
+			outMin = m_meshComponent.mesh->GetAabbMin();
+			outMax = m_meshComponent.mesh->GetAabbMax();
+			return true;
+		}
+		return false;
+	}
+
+
 	void GameObject::Draw(const glm::mat4& view, const glm::mat4& projection)
 	{
 		if (!m_primitive)
