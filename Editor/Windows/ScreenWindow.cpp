@@ -153,7 +153,7 @@ namespace BigBoxEditor
 
 		const ImVec2 mousePos = ImGui::GetMousePos();
 		const float ndcX = 2.0f * (mousePos.x - imagePos.x) / imageSize.x  - 1.0f;
-		const float ndcY = 2.0f * 1.0f - (mousePos.y - imagePos.y) / imageSize.y;
+		const float ndcY = 1.0f - 2.0f * (mousePos.y - imagePos.y) / imageSize.y;
 
 		BigBox::Camera& camera = m_scene.GetCamera();
 		const glm::mat4 invViewProj = glm::inverse(camera.GetProjectionMatrix() * camera.GetViewMatrix());

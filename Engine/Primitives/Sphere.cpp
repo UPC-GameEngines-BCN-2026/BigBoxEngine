@@ -17,6 +17,9 @@ namespace BigBox
             VERTEX_SHADER_PATH,
             FRAGMENT_SHADER_PATH
         );
+
+        m_aabbMin = glm::vec3(-1.0f);
+		m_aabbMax = glm::vec3(1.0f);
     }
 
     Sphere::~Sphere()

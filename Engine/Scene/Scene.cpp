@@ -70,7 +70,7 @@ namespace BigBox
 		}
 	}
 
-	static bool RayIntersectsAsbb(const glm::vec3& rayOrigin, const glm::vec3& rayDirection, const glm::vec3& aabbMin, const glm::vec3& aabbMax, float& outDistance) {
+	static bool RayIntersectsAabb(const glm::vec3& rayOrigin, const glm::vec3& rayDirection, const glm::vec3& aabbMin, const glm::vec3& aabbMax, float& outDistance) {
 		
 		float tMin = 0.0;
 		float tMax = FLT_MAX;
@@ -108,11 +108,11 @@ namespace BigBox
 
 
 			const glm::mat4 toLocal			= inverse(gameObject->GetTransform().GetMatrix());
-			const glm::vec3 localOrigin		= glm::vec3(toLocal * glm::vec4(aabbMin, 1.0f));
-			const glm::vec3 localDirection	= glm::vec3(toLocal * glm::vec4(aabbMax, 1.0f));
+			const glm::vec3 localOrigin		= glm::vec3(toLocal * glm::vec4(origin, 1.0f));
+			const glm::vec3 localDirection	= glm::vec3(toLocal * glm::vec4(direction, 0.0f));
 
 			float distance;
-			if (RayIntersectsAsbb(origin, direction, localOrigin, localDirection, distance) && distance < closestDistance) {
+			if (RayIntersectsAabb(localOrigin, localDirection, aabbMin, aabbMax, distance) && distance < closestDistance) {
 				if (distance < closestDistance) {
 					closestDistance = distance;
 					closestObject = gameObject.get();
