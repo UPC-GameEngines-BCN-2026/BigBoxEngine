@@ -96,10 +96,9 @@ namespace BigBox
 		glBindVertexArray(0);
 	}
 
-	void Cube::Draw(const glm::mat4& view,
-					const glm::mat4& projection)
+	void Cube::Draw(const glm::mat4& model, const glm::mat4& view, const glm::mat4& projection)
 	{
-		glm::mat4 model = glm::mat4(1.0f);
+		/*glm::mat4 model = glm::mat4(1.0f);
 
 		model = glm::translate(model, m_position);
 
@@ -121,7 +120,7 @@ namespace BigBox
 			glm::vec3(0.0f, 0.0f, 1.0f)
 		);
 
-		model = glm::scale(model, m_scale);
+		model = glm::scale(model, m_scale);*/
 
 		DrawOutline(m_shader, model, view, projection);
 

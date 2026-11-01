@@ -3,6 +3,7 @@
 #include <memory>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include <glm/glm.hpp>
 #include "Scene/Transform.h"
@@ -23,6 +24,17 @@ namespace BigBox
 
 		GameObject(const GameObject&) = delete;
 		GameObject& operator=(const GameObject&) = delete;
+
+		GameObject* GetParent() const {
+			return m_parent;
+		}
+		const std::vector<GameObject*>& GetChildren() const {
+			return m_children;
+		}
+		bool SetParent(GameObject* newParent, bool keepWorldTransform = true);
+		bool IsDescendantOf(const GameObject* potentialAncestor) const;
+		glm::mat4 GetWorldMatrix() const;
+
 
 		const std::string& GetName() const {
 			return m_name;
@@ -70,5 +82,8 @@ namespace BigBox
 		Material m_material;
 		std::string m_name;
 		std::unique_ptr<Primitive> m_primitive;
+		GameObject* m_parent = nullptr;
+		std::vector<GameObject*> m_children;
+
 	};
 } //namespace BigBox

@@ -16,12 +16,11 @@ namespace BigBox
 
 		virtual ~Primitive();
 
-		virtual void Draw(const glm::mat4& view,
-						  const glm::mat4& projection) = 0;
+		virtual void Draw(const glm::mat4& model, const glm::mat4& view, const glm::mat4& projection) = 0;
 
-		void SetPosition(const glm::vec3& position);
+		/*void SetPosition(const glm::vec3& position);
 		void SetRotation(const glm::vec3& rotation);
-		void SetScale(const glm::vec3& scale);	
+		void SetScale(const glm::vec3& scale);	*/
 
 	protected:
 

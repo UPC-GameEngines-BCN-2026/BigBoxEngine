@@ -151,14 +151,12 @@ namespace BigBox
 		glBindVertexArray(0);
 	}
 
-	void Cylinder::Draw(
-		const glm::mat4& view,
-		const glm::mat4& projection)
+	void Cylinder::Draw(const glm::mat4& model, const glm::mat4& view, const glm::mat4& projection)
 	{
-		// Create the model matrix for the cylinder.
+		/*// Create the model matrix for the cylinder.
 		glm::mat4 model = glm::mat4(1.0f);
-
 		model = glm::translate(model, m_position);
+
 
 		model = glm::rotate(
 			model,
@@ -175,7 +173,7 @@ namespace BigBox
 			glm::radians(m_rotation.z),
 			glm::vec3(0.0f, 0.0f, 1.0f));
 
-		model = glm::scale(model, m_scale);
+		model = glm::scale(model, m_scale);*/
 
 		DrawOutline(m_shader, model, view, projection);
 

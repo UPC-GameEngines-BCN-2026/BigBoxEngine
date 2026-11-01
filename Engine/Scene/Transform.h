@@ -7,10 +7,9 @@ namespace BigBox {
 		glm::vec3 position;
 		glm::vec3 rotation; // Euler angles in degrees
 		glm::vec3 scale;
-		Transform()
-			: position(0.0f, 0.0f, 0.0f),
-			  rotation(0.0f, 0.0f, 0.0f),
-			scale(1.0f, 1.0f, 1.0f) {
+		Transform() :	position(0.0f, 0.0f, 0.0f),
+						rotation(0.0f, 0.0f, 0.0f),
+						scale(1.0f, 1.0f, 1.0f) {
 		} // Default constructor and value initialization
 
 		glm::mat4 GetMatrix() const {
@@ -20,5 +19,7 @@ namespace BigBox {
 			model = glm::rotate(model, glm::radians(rotation.z), glm::vec3(0.0f, 0.0f, 1.0f));
 			return glm::scale(model, scale);
 		}
+
+		void SetTransformMatrix(const glm::mat4& matrix);
 	};
 }

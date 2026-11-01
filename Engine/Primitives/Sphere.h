@@ -12,10 +12,7 @@ namespace BigBox
         Sphere();
         ~Sphere() override;
 
-        void Draw(
-            const glm::mat4& view,
-            const glm::mat4& projection
-        ) override;
+        void Draw(const glm::mat4& model, const glm::mat4& view, const glm::mat4& projection) override;
 
     private:
         void CreateMesh();

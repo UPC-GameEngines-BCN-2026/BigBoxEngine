@@ -74,7 +74,7 @@ namespace BigBoxEditor
 		const glm::mat4& projection = camera.GetProjectionMatrix();
 
 		BigBox::Transform& transform = gameObject->GetTransform();
-		glm::mat4 model = transform.GetMatrix();
+		glm::mat4 model = gameObject->GetWorldMatrix();
 
 		//hold ctrl to snap to grid
 		float snap[3] = { 0.5f, 0.5f, 0.5f };
@@ -85,26 +85,19 @@ namespace BigBoxEditor
 		const float* snapValues = ImGui::GetIO().KeyCtrl ? snap : nullptr;
 
 		if (ImGuizmo::Manipulate(glm::value_ptr(view), glm::value_ptr(projection), operation, ImGuizmo::LOCAL, glm::value_ptr(model), nullptr, snapValues)) {
-			if (m_tool == ScreenTool::Translate) {
-				transform.position = glm::vec3(model[3]); //extract translation from model matrix
-			}
-			else if (m_tool == ScreenTool::Scale) {
-				transform.scale = glm::vec3(glm::length(glm::vec3(model[0])),
-											glm::length(glm::vec3(model[1])),
-											glm::length(glm::vec3(model[2])));
-			}
-			else if (m_tool == ScreenTool::Rotate) {
+			
+			//world->local
+			BigBox::GameObject* parent = gameObject->GetParent();
+			const glm::mat4 local = (parent != nullptr) ? glm::inverse(parent->GetWorldMatrix()) * model : model;
 
-				//remove scale from the model matrix to get a pure rotation matrix
-				glm::mat4 rotation(1.0f);
-				rotation[0] = glm::vec4(glm::normalize(glm::vec3(model[0])), 0.0f);
-				rotation[1] = glm::vec4(glm::normalize(glm::vec3(model[1])), 0.0f);
-				rotation[2] = glm::vec4(glm::normalize(glm::vec3(model[2])), 0.0f);
+			BigBox::Transform decomposed;
+			decomposed.SetTransformMatrix(local);
 
-				float x, y, z;
-				glm::extractEulerAngleXYZ(rotation, x, y, z); // same x, y, z as in transform.rotation, but in radians = same x*y*z as transform::getmatrix()
-				transform.rotation = glm::degrees(glm::vec3(x, y, z));
-			}
+			if (m_tool == ScreenTool::Translate)	transform.position = decomposed.position;
+			else if (m_tool == ScreenTool::Rotate)	transform.rotation = decomposed.rotation;
+			else if (m_tool == ScreenTool::Scale)	transform.scale = decomposed.scale;
+
+
 		}
 
 		//logs
@@ -290,7 +283,7 @@ namespace BigBoxEditor
 					if (m_selection.gameObject != nullptr)
 					{
 						glm::vec3 targetPosition = 
-							m_selection.gameObject->GetTransform().position;
+							glm::vec3(m_selection.gameObject->GetWorldMatrix()[3]);
 
 						m_scene.GetCamera().FocusAt(targetPosition);
 					}

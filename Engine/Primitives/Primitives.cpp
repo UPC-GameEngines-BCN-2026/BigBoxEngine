@@ -63,7 +63,7 @@ namespace BigBox
 			glDisable(GL_CULL_FACE);
 	}
 
-	void Primitive::SetPosition(const glm::vec3& position)
+	/*void Primitive::SetPosition(const glm::vec3& position)
 	{
 		m_position = position;
 	}
@@ -76,6 +76,6 @@ namespace BigBox
 	void Primitive::SetScale(const glm::vec3& scale)
 	{
 		m_scale = scale;
-	}
+	}*/
 
 } // namespace BigBox
