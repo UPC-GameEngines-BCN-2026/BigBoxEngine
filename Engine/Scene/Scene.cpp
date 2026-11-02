@@ -106,8 +106,7 @@ namespace BigBox
 			if (!gameObject->GetLocalBounds(aabbMin, aabbMax))
 				continue;
 
-
-			const glm::mat4 toLocal			= inverse(gameObject->GetTransform().GetMatrix());
+			const glm::mat4 toLocal			= inverse(gameObject->GetWorldMatrix());
 			const glm::vec3 localOrigin		= glm::vec3(toLocal * glm::vec4(origin, 1.0f));
 			const glm::vec3 localDirection	= glm::vec3(toLocal * glm::vec4(direction, 0.0f));
 
@@ -126,7 +125,7 @@ namespace BigBox
 	{
 		const MeshComponent& meshComponent = gameObject.GetMeshComponent();
 		const Material& material = gameObject.GetMaterial();
-		const glm::mat4 model = gameObject.GetTransform().GetMatrix();
+		const glm::mat4 model = gameObject.GetWorldMatrix();
 
 		const Texture* texture = material.useCheckers ? m_checkersTexture.get() : material.albedo.get();
 
@@ -251,6 +250,13 @@ namespace BigBox
 	}
 
 	void Scene::DestroyGameObject(GameObject* gameObject) {
+		
+		const std::vector<GameObject*> children = gameObject->GetChildren();
+		for (GameObject* child : children) {
+			DestroyGameObject(child);
+		}
+		gameObject->SetParent(nullptr, false);
+		
 		auto it = std::find_if(m_gameObjects.begin(), m_gameObjects.end(), [gameObject](const std::unique_ptr<GameObject>& object) {
 			return object.get() == gameObject;
 			});

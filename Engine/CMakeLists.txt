@@ -11,7 +11,7 @@ file(GLOB_RECURSE ENGINE_CODE CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/*.h")
 
-add_library(Engine STATIC ${ENGINE_CODE} "Scene/GameObject.cpp" "Primitives/PrimitivesType.h" "Scene/Transform.h")
+add_library(Engine STATIC ${ENGINE_CODE} "Scene/GameObject.cpp" "Primitives/PrimitivesType.h" "Scene/Transform.h" "Scene/Transform.cpp")
 
 # PUBLIC so Engine and Editor can both include engine headers as "Core/FrameTimer.h"
 target_include_directories(Engine PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}" ${OPENGL_INCLUDE_DIR})

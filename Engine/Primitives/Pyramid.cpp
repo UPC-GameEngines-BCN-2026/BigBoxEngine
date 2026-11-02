@@ -60,16 +60,17 @@ namespace BigBox
         glBindVertexArray(0);
     }
 
-    void Pyramid::Draw(const glm::mat4& view, const glm::mat4& projection)
+    void Pyramid::Draw(const glm::mat4& model, const glm::mat4& view, const glm::mat4& projection)
     {
-	    // Create the model matrix for the pyramid
+	    /*
+        // Create the model matrix for the pyramid
         glm::mat4 model(1.0f);
         model = glm::translate(model, m_position);
         model = glm::rotate(model, glm::radians(m_rotation.x), glm::vec3(1, 0, 0));
         model = glm::rotate(model, glm::radians(m_rotation.y), glm::vec3(0, 1, 0));
         model = glm::rotate(model, glm::radians(m_rotation.z), glm::vec3(0, 0, 1));
         model = glm::scale(model, m_scale);
-
+        */
         DrawOutline(m_shader, model, view, projection);
 
 	    // Use the shader and set the uniform variables

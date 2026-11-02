@@ -119,12 +119,7 @@ namespace BigBoxEditor
         bool vsync = interval != 0;
         if (ImGui::Checkbox("VSync", &vsync))
             SDL_GL_SetSwapInterval(vsync ? 1 : 0);
-        if (vsync)
-        {
-            ImGui::SameLine();
-            ImGui::TextDisabled("(FPS capped at the monitor refresh rate)");
-        }
-
+        
         const std::vector<float>& fpsLog = timer.GetFpsLog();
         const std::vector<float>& msLog  = timer.GetMsLog();
         if (fpsLog.empty())
@@ -158,10 +153,14 @@ namespace BigBoxEditor
         const bool exclusiveFs = fullscreen && SDL_GetWindowFullscreenMode(window) != nullptr;
 
         // Brightness
-        ImGui::SliderFloat("Brightness", &m_context.render->brightness, 0.0f, 1.0f);
-        if (ImGui::IsItemHovered())
+        //ImGui::SliderFloat("Brightness", &m_context.render->brightness, 0.0f, 1.0f);
+        /*if (ImGui::IsItemHovered())
             ImGui::SetTooltip("Applied to the rendered image (SDL3 removed OS gamma control).\n"
                               "Will become a post-process shader uniform.");
+
+        it is a scroller, don't know what happened in my head to think it was working. Let's work on it later                      
+                              
+        */
 
         // Width / Height
         int width = 0, height = 0;
