@@ -49,6 +49,7 @@ In the Hierarchy window the user can see, select, reorganise and/or delete gameO
     which will make the former a child of the latter. 
         - Deleting the parent will delete the child.
         - Deleting the child will not delete the parent.
+    - Select a GameObject before dropping  texture.
 
 
 ### Inspector
@@ -58,6 +59,16 @@ In the Inspector window, the user can modify the transform components of any sel
         - Transforming the parent (from either the Inspector window or the Screen window) will transform the child proportionate to the
         parent. The parent will be transformed relative to the whole scene, while the child will be transformed relative to the parent.
         - Transforming the child will not transform the parent.
+
+To load a model, drag any fbx from any folder and drop them on the engine window. When a loaded model is selected:
+    - Mesh: Shows mesh name, number of vértices and triangles, uvs and vertex colors.
+        - Vertex normals: draws the normal of every vertex.
+        - Face normals: draws the normal of every triangle from its center.
+    - Material:
+        - Color
+        - Use checkers texture (instead of the albedo)
+        - Min filter: Nearest , linear or one of the 4 mipmap filters.
+        - Nearest mag filter: switches magnification between linear and nearest.
 
 ### Screen
 
@@ -79,7 +90,4 @@ The Header Menu is not a window per se, but it contains buttons that lead to oth
     using this button is to be updated in future releases.
     - View: this buttons lets the user toggle which windows (all which were previously explored) are active. The configuration starts 
     closed, while the rest are on default open.
-    - Help: includes buttons that link to the GitHub documentation, Report a bug and Download latest release. The "About" button opens 
-    a window with the specificactions of the project, members and organization.
-
-
+    - Help: includes buttons that link to the GitHub documentation, Report a bug and Download latest release. The "About" button opens a window with the specificactions of the project, members and organization.
