@@ -19,7 +19,7 @@ namespace BigBoxEditor
 		BigBox::Scene& m_scene;
 		Selection& m_selection;
 
-		void DrawGameObjectNode(BigBox::GameObject* gameObject, BigBox::GameObject*& toDelete);
+		void DrawGameObjectNode(BigBox::GameObject* gameObject, BigBox::GameObject* &toDelete);
 
 		bool m_hasPendingReparent = false;
 		BigBox::GameObject* m_dragged = nullptr;

@@ -18,7 +18,7 @@ namespace BigBoxEditor
 	{
 	}
 
-	void HierarchyWindow::DrawGameObjectNode(BigBox::GameObject* gameObject, BigBox::GameObject*& toDelete)
+	void HierarchyWindow::DrawGameObjectNode(BigBox::GameObject* gameObject, BigBox::GameObject* &toDelete)
 	{
 		ImGui::PushID(gameObject);
 		ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_OpenOnDoubleClick | ImGuiTreeNodeFlags_SpanAvailWidth | ImGuiTreeNodeFlags_DefaultOpen;
