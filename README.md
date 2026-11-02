@@ -73,7 +73,21 @@ To load a model, drag any fbx from any folder and drop them on the engine window
 ### Screen
 
 The Screen window is where the user sees and manipulates the scene. The main focus is the "seeing" of the scene, which is where the gameObjects render. The user can click some buttons on the top-bar of the screen window:
+
     - Navigate (shrotcut M): only allows the user to navigate the camera, cannot select any gameObject in the scene nor modify transform values directly in the scene (to modify them, the Inspector window will allow to do it from there).
+    
+The camera movement is quite simple and works depending on the scene, not on the view:
+
+    - WASD to move forward/backward or to the sides.
+    
+    - E and Q to control vertical movement.
+    
+    - Right click and hold on the Screen Window to rotate.
+    
+    - Alt + Left Click to orbit.
+    
+    - Zoom in and out with the mouse wheel.
+    
 
 With th following buttons, the user can select a gameObject directly from the scene without needing to use the Hierarchy window. This was done by creating a raycast that should fall inside a bounding Aabb box to select the gameObject. The user can also freely move the camera.
     - Translate (shortcut T): the user can move the selected gameObject using an ImGuizmo. The user may modify only one or any combination of x,y,z axis coordinates simultaneously.
