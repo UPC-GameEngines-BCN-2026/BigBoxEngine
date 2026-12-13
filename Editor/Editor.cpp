@@ -15,6 +15,7 @@
 #include "Editor/Windows/HierarchyWindow.h"
 #include "Editor/Windows/InspectorWindow.h"
 #include "Editor/Windows/ConsoleWindow.h"
+#include "Editor/Windows/AssetsWindow.h"
 
 //engine includes
 #include "Core/FileUtils.h"
@@ -65,6 +66,7 @@ namespace BigBoxEditor {
 	    AddWindow<HierarchyWindow>(*m_context.scene, m_selection);
 		AddWindow<InspectorWindow>(m_selection);
         AddWindow<ConsoleWindow>();
+		AddWindow<AssetsWindow>();
         m_aboutWindow = AddWindow<AboutWindow>(m_engineInfo);
 
         //AddWindow<DemoWindow>();

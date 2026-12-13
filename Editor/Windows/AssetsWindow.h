@@ -18,6 +18,9 @@ namespace BigBoxEditor
     private:
         std::filesystem::path m_assetsPath;
         std::filesystem::path m_currentPath;
+        std::filesystem::path m_selectedAsset;
+
+		void DrawFolderTree(const std::filesystem::path& path);
 
     };
 }
