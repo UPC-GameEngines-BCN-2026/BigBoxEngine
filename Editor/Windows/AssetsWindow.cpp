@@ -1,6 +1,8 @@
 #include "AssetsWindow.h"
 
 #include <imgui.h>
+#include <fstream>
+#include <nlohmann/json.hpp>
 
 namespace BigBoxEditor
 {
@@ -129,7 +131,65 @@ namespace BigBoxEditor
 		{
 			ImGui::Text("Selected Asset:");
 			ImGui::Text("%s", m_selectedAsset.filename().string().c_str());
-			ImGui::Text("Path: %s", m_selectedAsset.string().c_str());
+
+			std::string extension = m_selectedAsset.extension().string();
+
+			//Texture import settings
+			if (extension == ".png" || extension == ".jpg" ||
+				extension == ".jpeg" || extension == ".tga")
+			{
+				ImGui::Separator();
+				ImGui::Text("Texture Import Settings:");
+
+				const char* minFilters[] = {
+					"Nearest",
+					"Linear",
+					"Nearest Mipmap Nearest",
+					"Linear Mipmap Nearest",
+					"Nearest Mipmap Linear",
+					"Linear Mipmap Linear"
+				};
+				const char* magFilters[] = {
+					"Nearest",
+					"Linear"
+				};
+				const char* wrapModes[] = {
+					"Repeat",
+					"Clamp to Edge",
+					"Mirrored Repeat"
+				};
+
+				ImGui::Combo("Min Filter", &m_minFilter, minFilters, IM_ARRAYSIZE(minFilters));
+				ImGui::Combo("Mag Filter", &m_magFilter, magFilters, IM_ARRAYSIZE(magFilters));
+				ImGui::Combo("Wrapping", &m_wrapMode, wrapModes, IM_ARRAYSIZE(wrapModes));
+
+				ImGui::Checkbox("Flip X", &m_flipX);
+				ImGui::Checkbox("Flip Y", &m_flipY);
+				ImGui::Separator();
+
+				if (ImGui::Button("Save Import Settings"))
+				{
+					nlohmann::json meta;
+
+					meta["minFilter"] = m_minFilter;
+					meta["magFilter"] = m_magFilter;
+					meta["wrapMode"] = m_wrapMode;
+					meta["flipX"] = m_flipX;
+					meta["flipY"] = m_flipY;
+
+					std::string metaPath = m_selectedAsset.string() + ".meta";
+					std::ofstream metaFile(metaPath);
+
+					if (metaFile.is_open())
+					{
+						metaFile << meta.dump(4);
+						metaFile.close();
+
+						ImGui::Text("Settings Saved");
+					}
+					else ImGui::Text("Error Saving Settings");
+				}
+			}
 		}
 
 		ImGui::Columns(1);
