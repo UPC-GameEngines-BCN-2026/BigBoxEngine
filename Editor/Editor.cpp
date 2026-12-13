@@ -66,7 +66,18 @@ namespace BigBoxEditor {
 	    AddWindow<HierarchyWindow>(*m_context.scene, m_selection);
 		AddWindow<InspectorWindow>(m_selection);
         AddWindow<ConsoleWindow>();
-		AddWindow<AssetsWindow>();
+        AddWindow<AssetsWindow>(
+            [this](const std::string& path, const BigBox::ModelImportSettings& settings)
+            {
+                BigBox::GameObject* gameObject =
+                    m_context.scene->LoadModel(path, settings);
+
+                if (gameObject != nullptr)
+                    m_selection.gameObject = gameObject;
+                else
+                    BB_ERROR("Failed to load model '%s'",
+                        BigBox::FileUtils::GetFileName(path).c_str());
+            });
         m_aboutWindow = AddWindow<AboutWindow>(m_engineInfo);
 
         //AddWindow<DemoWindow>();

@@ -1,8 +1,11 @@
 #pragma once
 
 #include <filesystem>
+#include <functional>
+#include <string>
 
 #include "Editor/EditorWindow.h"
+#include "Resources/ModelImporter.h"
 
 
 namespace BigBoxEditor
@@ -10,7 +13,9 @@ namespace BigBoxEditor
     class AssetsWindow : public EditorWindow
     {
     public:
-        AssetsWindow();
+        explicit AssetsWindow(
+            std::function<void(const std::string&,
+                               const BigBox::ModelImportSettings&)> onImportModel);
 
     protected:
         void DrawContent() override;
@@ -28,7 +33,15 @@ namespace BigBoxEditor
         bool m_flipX = false;
         bool m_flipY = false;
 
+        //Model Import Settings
+        float m_globalScale = 1.0f;
+        int m_axis = 0;
+        bool m_ignoreCameras = false;
+        bool m_ignoreLights = false;
+
 		void DrawFolderTree(const std::filesystem::path& path);
 
+        std::function<void(const std::string&,
+                           const BigBox::ModelImportSettings&)> m_onImportModel;
     };
 }

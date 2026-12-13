@@ -3,11 +3,15 @@
 #include <imgui.h>
 #include <fstream>
 #include <nlohmann/json.hpp>
+#include <functional>
+#include <utility>
 
 namespace BigBoxEditor
 {
-	AssetsWindow::AssetsWindow()
-		: EditorWindow("Assets")
+	AssetsWindow::AssetsWindow(std::function<void(const std::string&,
+												  const BigBox::ModelImportSettings&)> onImportModel)
+		: EditorWindow("Assets"),
+		m_onImportModel(std::move(onImportModel))
 	{
 		m_assetsPath = std::filesystem::current_path() / "Assets";
 		m_currentPath = m_assetsPath;
@@ -120,6 +124,76 @@ namespace BigBoxEditor
 					m_selectedAsset == entry.path()))
 				{
 					m_selectedAsset = entry.path();
+
+					//Reset to default settings
+					m_minFilter = 5;
+					m_magFilter = 1;
+					m_wrapMode = 0;
+					m_flipX = false;
+					m_flipY = false;
+
+					std::string metaPath = m_selectedAsset.string() + ".meta";
+					std::ifstream metaFile(metaPath);
+
+					if (metaFile.is_open())
+					{
+						nlohmann::json meta =
+							nlohmann::json::parse(metaFile, nullptr, false);
+
+						if (!meta.is_discarded())
+						{
+							if (meta.contains("minFilter") && meta["minFilter"].is_number_integer())
+								m_minFilter = meta["minFilter"].get<int>();
+
+							if (meta.contains("magFilter") && meta["magFilter"].is_number_integer())
+								m_magFilter = meta["magFilter"].get<int>();
+
+							if (meta.contains("wrapMode") && meta["wrapMode"].is_number_integer())
+								m_wrapMode = meta["wrapMode"].get<int>();
+
+							if (meta.contains("flipX") && meta["flipX"].is_boolean())
+								m_flipX = meta["flipX"].get<bool>();
+
+							if (meta.contains("flipY") && meta["flipY"].is_boolean())
+								m_flipY = meta["flipY"].get<bool>();
+						}
+					}
+
+					//Png from Fbx
+
+					m_globalScale = 1.0f;
+					m_axis = 0;
+					m_ignoreCameras = false;
+					m_ignoreLights = false;
+
+					// Load model settings from meta file
+					if (extension == ".fbx" || extension == ".obj" ||
+						extension == ".gltf" || extension == ".glb")
+					{
+						std::string metaPath = m_selectedAsset.string() + ".meta";
+						std::ifstream metaFile(metaPath);
+
+						if (metaFile.is_open())
+						{
+							nlohmann::json meta =
+								nlohmann::json::parse(metaFile, nullptr, false);
+
+							if (!meta.is_discarded())
+							{
+								if (meta.contains("globalScale") && meta["globalScale"].is_number())
+									m_globalScale = meta["globalScale"].get<float>();
+
+								if (meta.contains("axis") && meta["axis"].is_number_integer())
+									m_axis = meta["axis"].get<int>();
+
+								if (meta.contains("ignoreCameras") && meta["ignoreCameras"].is_boolean())
+									m_ignoreCameras = meta["ignoreCameras"].get<bool>();
+
+								if (meta.contains("ignoreLights") && meta["ignoreLights"].is_boolean())
+									m_ignoreLights = meta["ignoreLights"].get<bool>();
+							}
+						}
+					}
 				}
 			}
 		}
@@ -188,6 +262,71 @@ namespace BigBoxEditor
 						ImGui::Text("Settings Saved");
 					}
 					else ImGui::Text("Error Saving Settings");
+				}
+			}
+
+			//Png from Fbx
+
+			if (extension == ".fbx" || extension == ".obj" ||
+				extension == ".gltf" || extension == ".glb")
+			{
+				ImGui::Separator();
+				ImGui::Text("Model Import Settings");
+
+				ImGui::DragFloat("Global Scale", &m_globalScale, 0.1f, 0.01f, 100.f);
+
+				const char* axes[] = {
+					"Y Up",
+					"Z Up"
+				};
+
+				ImGui::Combo("Axis", &m_axis, axes, IM_ARRAYSIZE(axes));
+
+				ImGui::Checkbox("Ignore Cameras", &m_ignoreCameras);
+				ImGui::Checkbox("Ignore Lights", &m_ignoreLights);
+				ImGui::Separator();
+
+				if (ImGui::Button("Save Import Settings"))
+				{
+					nlohmann::json meta;
+
+					meta["globalScale"] = m_globalScale;
+					meta["axis"] = m_axis;
+					meta["ignoreCameras"] = m_ignoreCameras;
+					meta["ignoreLights"] = m_ignoreLights;
+
+					std::string metaPath = m_selectedAsset.string() + ".meta";
+
+					std::ofstream metaFile(metaPath);
+
+					if (metaFile.is_open())
+					{
+						metaFile << meta.dump(4);
+						metaFile.close();
+
+						ImGui::Text("Settings saved!");
+					}
+					else
+					{
+						ImGui::Text("Error saving settings!");
+					}
+				}
+				
+				ImGui::Separator();
+
+				if (ImGui::Button("Import Model"))
+				{
+					BigBox::ModelImportSettings settings;
+
+					settings.globalScale = m_globalScale;
+					settings.axis = m_axis;
+					settings.ignoreCameras = m_ignoreCameras;
+					settings.ignoreLights = m_ignoreLights;
+
+					if (m_onImportModel) 
+					{
+						m_onImportModel(m_selectedAsset.string(), settings);
+					}
 				}
 			}
 		}

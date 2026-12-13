@@ -177,10 +177,10 @@ namespace BigBox
 		}
 	}
 
-	GameObject* Scene::LoadModel(const std::string& path)
+	GameObject* Scene::LoadModel(const std::string& path, const ModelImportSettings& settings)
 	{
 		std::vector<ImportedMesh> importedMeshes;
-		if (!ModelImporter::Import(path, importedMeshes))
+		if (!ModelImporter::Import(path, importedMeshes, settings))
 			return nullptr;
 
 		GameObject* first = nullptr;

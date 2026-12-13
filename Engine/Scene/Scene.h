@@ -8,6 +8,7 @@
 
 #include "Camera/Camera.h"
 #include "Primitives/PrimitivesType.h"
+#include "Resources/ModelImporter.h"
 
 namespace BigBox
 {
@@ -34,7 +35,7 @@ namespace BigBox
 		GameObject* CreateGameObject(PrimitiveType type);
 		void DestroyGameObject(GameObject* gameObject);
 
-		GameObject* LoadModel(const std::string& path);
+		GameObject* LoadModel(const std::string& path, const ModelImportSettings& settings = {});
 
 		GameObject* Raycast(const glm::vec3& origin, const glm::vec3& direction) const;
 

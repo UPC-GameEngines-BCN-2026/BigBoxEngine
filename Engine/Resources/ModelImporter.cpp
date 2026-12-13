@@ -40,13 +40,25 @@ namespace BigBox
 		LogLevel m_level;
 	};
 
-	static std::shared_ptr<Mesh> CreateMesh(const aiMesh& source)
+	static std::shared_ptr<Mesh> CreateMesh(const aiMesh& source, float globalScale, int axis)
 	{
 		std::vector<Vertex> vertices;
 		for (unsigned int i = 0; i < source.mNumVertices; i++)
 		{
 			Vertex vertex;
-			vertex.position = glm::vec3(source.mVertices[i].x, source.mVertices[i].y, source.mVertices[i].z);
+			glm::vec3 position(
+				source.mVertices[i].x,
+				source.mVertices[i].y,
+				source.mVertices[i].z);
+
+			//Convert Z Up to Y Up
+			if (axis == 1)
+			{
+				position = glm::vec3(
+					position.x,
+					position.z,
+					-position.y);
+			}
 
 			if (source.HasNormals() == true)
 				vertex.normal = glm::vec3(source.mNormals[i].x, source.mNormals[i].y, source.mNormals[i].z);
@@ -59,6 +71,7 @@ namespace BigBox
 				aiColor4D color = source.mColors[0][i];
 				vertex.color = glm::vec4(color.r, color.g, color.b, color.a);
 			}
+			vertex.position = position * globalScale;
 			vertices.push_back(vertex);
 		}
 
@@ -120,7 +133,9 @@ namespace BigBox
 	static void ProcessNode(const aiNode& node, const aiScene& scene, const std::string& fileName,
 							std::vector<std::shared_ptr<Mesh>>& meshes,
 							const std::vector<std::shared_ptr<Texture>>& textures,
-							std::vector<ImportedMesh>& outMeshes)
+							std::vector<ImportedMesh>& outMeshes,
+							float globalScale,
+							int axis)
 	{
 		for (unsigned int i = 0; i < node.mNumMeshes; ++i)
 		{
@@ -130,7 +145,7 @@ namespace BigBox
 				continue;
 
 			if (meshes[meshIndex] == nullptr)
-				meshes[meshIndex] = CreateMesh(source);
+				meshes[meshIndex] = CreateMesh(source, globalScale, axis);
 
 			ImportedMesh imported;
 			imported.name = node.mName.length > 0 ? node.mName.C_Str() : source.mName.C_Str();
@@ -142,7 +157,7 @@ namespace BigBox
 		}
 
 		for (unsigned int i = 0; i < node.mNumChildren; ++i)
-			ProcessNode(*node.mChildren[i], scene, fileName, meshes, textures, outMeshes);
+			ProcessNode(*node.mChildren[i], scene, fileName, meshes, textures, outMeshes, globalScale, axis);
 	}
 
 	void ModelImporter::InitLibrary()
@@ -160,7 +175,7 @@ namespace BigBox
 		Assimp::DefaultLogger::kill();
 	}
 
-	bool ModelImporter::Import(const std::string& path, std::vector<ImportedMesh>& outMeshes)
+	bool ModelImporter::Import(const std::string& path, std::vector<ImportedMesh>& outMeshes, const ModelImportSettings& settings)
 	{
 		BB_LOG("Importing model '%s'", path.c_str());
 
@@ -181,7 +196,7 @@ namespace BigBox
 
 		std::vector<std::shared_ptr<Mesh>> meshes(scene->mNumMeshes);
 		const size_t previousCount = outMeshes.size();
-		ProcessNode(*scene->mRootNode, *scene, FileUtils::GetFileNameWithoutExtension(path), meshes, textures, outMeshes);
+		ProcessNode(*scene->mRootNode, *scene, FileUtils::GetFileNameWithoutExtension(path), meshes, textures, outMeshes, settings.globalScale, settings.axis);
 
 		BB_LOG("Model '%s' imported: %u meshes, %u materials",
 			FileUtils::GetFileName(path).c_str(), scene->mNumMeshes, scene->mNumMaterials);

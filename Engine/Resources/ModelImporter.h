@@ -17,12 +17,22 @@ namespace BigBox
 		std::shared_ptr<Texture> texture;
 	};
 
+	struct ModelImportSettings
+	{
+		float globalScale = 1.0f;
+		int axis = 0; //0: Y Up, 1: Z Up
+		bool ignoreCameras = false;
+		bool ignoreLights = false;
+	};
+
 	namespace ModelImporter
 	{
 		void InitLibrary();
 		void ShutdownLibrary();
 
-		bool Import(const std::string& path, std::vector<ImportedMesh>& outMeshes);
+		bool Import(const std::string& path,
+			std::vector<ImportedMesh>& outMeshes,
+			const ModelImportSettings& settings = {});
 	}
 
 }
