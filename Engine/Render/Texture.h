@@ -18,6 +18,13 @@ namespace BigBox
 		Count
 	};
 
+	enum class TextureWrap
+	{
+		Repeat,
+		ClampToEdge,
+		MirroredRepeat
+	};
+
 	const char* TextureFilterToName(TextureFilter filter);
 
 	class Texture
@@ -49,6 +56,7 @@ namespace BigBox
 		TextureFilter GetMagFilter() const { return m_magFilter; }
 		void SetMinFilter(TextureFilter filter);
 		void SetMagFilter(TextureFilter filter);
+		void SetWrapMode(TextureWrap mode);
 
 	private:
 		Texture(std::string path, int width, int height, const unsigned char* rgbaPixels);
@@ -60,6 +68,7 @@ namespace BigBox
 
 		TextureFilter m_minFilter = TextureFilter::LinearMipmapLinear;
 		TextureFilter m_magFilter = TextureFilter::Linear;
+		TextureWrap m_wrapMode = TextureWrap::Repeat;
 	};
 
 }

@@ -3,7 +3,7 @@
 #include <glad/glad.h>
 #include <glm/glm.hpp>
 #include <nlohmann/json.hpp>
-
+#include <filesystem>
 
 #include "Render/Texture.h"
 #include "Resources/ModelImporter.h"
@@ -22,6 +22,22 @@ namespace BigBox
 
     bool Application::Init(const char* title, int width, int height)
     {
+        std::error_code error;
+        std::filesystem::path libraryPath =
+            std::filesystem::path(BIGBOX_PROJECT_ROOT) / "Library";
+
+        std::filesystem::create_directories(libraryPath, error);
+
+        if (error)
+        {
+            BB_ERROR("Could not create Library folder: %s",
+                error.message().c_str());
+            return false;
+        }
+
+        BB_LOG("Library folder ready: %s", libraryPath.string().c_str());
+        BB_LOG("Library path: %s", libraryPath.string().c_str());
+
         if (!SDL_Init(SDL_INIT_VIDEO))
         {
             BB_ERROR("SDL_Init error: %s", SDL_GetError());

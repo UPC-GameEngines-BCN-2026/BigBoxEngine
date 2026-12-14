@@ -60,6 +60,8 @@ namespace BigBox
 					-position.y);
 			}
 
+			vertex.position = position * globalScale;
+
 			if (source.HasNormals() == true)
 				vertex.normal = glm::vec3(source.mNormals[i].x, source.mNormals[i].y, source.mNormals[i].z);
 

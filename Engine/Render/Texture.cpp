@@ -29,6 +29,17 @@ namespace BigBox
 		}
 	}
 
+	static GLint ToGLWrap(TextureWrap mode)
+		{
+		switch (mode)
+		{
+		case TextureWrap::Repeat:          return GL_REPEAT;
+		case TextureWrap::ClampToEdge:     return GL_CLAMP_TO_EDGE;
+		case TextureWrap::MirroredRepeat:  return GL_MIRRORED_REPEAT;
+		default:                           return GL_REPEAT;
+		}
+	}
+
 	static ILenum ToDevILType(const std::string& extension)
 	{
 		if (extension == "png")                       return IL_PNG;
@@ -73,7 +84,8 @@ namespace BigBox
 		return ilGetInteger(IL_VERSION_NUM);
 	}
 
-	std::shared_ptr<Texture> Texture::LoadFromFile(std::string path)
+	std::shared_ptr<Texture> Texture::LoadFromFile(std::string path,
+					const TextureImportSettings& settings)
 	{
 		size_t size = 0;
 		void* data = SDL_LoadFile(path.c_str(), &size);
@@ -83,8 +95,19 @@ namespace BigBox
 			return nullptr;
 		}
 
-		std::shared_ptr<Texture> texture = LoadFromMemory(data, size, path, FileUtils::GetExtension(path));
+		std::shared_ptr<Texture> texture = LoadFromMemory(
+			data, size, path, FileUtils::GetExtension(path));
+
 		SDL_free(data);
+
+		if (texture == nullptr)
+			return nullptr;
+
+		// Apply import settings
+		texture->SetMinFilter(settings.minFilter);
+		texture->SetMagFilter(settings.magFilter);
+		texture->SetWrapMode(settings.wrapMode);
+
 		return texture;
 	}
 
@@ -196,6 +219,16 @@ namespace BigBox
 		m_magFilter = filter;
 		glBindTexture(GL_TEXTURE_2D, m_id);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, ToGLFilter(filter));
+		glBindTexture(GL_TEXTURE_2D, 0);
+	}
+
+	void Texture::SetWrapMode(TextureWrap mode)
+	{
+		m_wrapMode = mode;
+
+		glBindTexture(GL_TEXTURE_2D, m_id);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, ToGLWrap(mode));
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, ToGLWrap(mode));
 		glBindTexture(GL_TEXTURE_2D, 0);
 	}
 
