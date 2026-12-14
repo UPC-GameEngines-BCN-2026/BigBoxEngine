@@ -108,8 +108,12 @@ namespace BigBox
 		if (const aiTexture* embedded = scene.GetEmbeddedTexture(texturePath.C_Str()))
 		{
 			if (embedded->mHeight == 0)
-				return Texture::LoadFromMemory(embedded->pcData, embedded->mWidth,
-					std::string(texturePath.C_Str()) + " (embedded)", embedded->achFormatHint);
+				return Texture::LoadFromMemory(
+					embedded->pcData, 
+					embedded->mWidth,
+					std::string(texturePath.C_Str()) + " (embedded)", 
+					embedded->achFormatHint,
+					TextureImportSettings{});
 
 			BB_WARN("Embedded texture '%s' is not compressed, it is not supported yet", texturePath.C_Str());
 			return nullptr;
@@ -125,7 +129,13 @@ namespace BigBox
 		for (std::string candidate : candidates)
 		{
 			if (FileUtils::FileExists(candidate))
-				return Texture::LoadFromFile(candidate);
+			{
+				TextureImportSettings settings = 
+					Texture::LoadImportSettings(candidate);
+
+				return Texture::LoadFromFile(candidate, settings);
+
+			}
 		}
 
 		BB_WARN("Texture '%s' of material '%s' not found", original.c_str(), material.GetName().C_Str());

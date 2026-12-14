@@ -7,6 +7,7 @@
 #include <glad/glad.h>
 #include <glm/glm.hpp>
 #include <SDL3/SDL.h>
+#include <filesystem>
 
 #include "Scene/GameObject.h"
 #include "Primitives/Cube.h"
@@ -183,6 +184,59 @@ namespace BigBox
 		if (!ModelImporter::Import(path, importedMeshes, settings))
 			return nullptr;
 
+		// Generate the model copy inside Library
+		std::filesystem::path sourcePath =
+			std::filesystem::absolute(path);
+
+		std::filesystem::path assetsPath =
+			std::filesystem::path(BIGBOX_PROJECT_ROOT) / "Assets";
+
+		std::filesystem::path relativePath =
+			sourcePath.lexically_relative(assetsPath);
+
+		// Only copy models located inside Assets
+		if (!relativePath.empty() &&
+			*relativePath.begin() != "..")
+		{
+			std::filesystem::path libraryPath =
+				std::filesystem::path(BIGBOX_PROJECT_ROOT)
+				/ "Library" / relativePath;
+
+			std::error_code error;
+
+			std::filesystem::create_directories(
+				libraryPath.parent_path(), error);
+
+			if (!error)
+			{
+				std::filesystem::copy_file(
+					sourcePath,
+					libraryPath,
+					std::filesystem::copy_options::overwrite_existing,
+					error);
+			}
+
+			if (!error)
+			{
+				std::filesystem::path metaPath = path + ".meta";
+
+				if (std::filesystem::exists(metaPath))
+				{
+					std::filesystem::copy_file(
+						metaPath,
+						libraryPath.string() + ".meta",
+						std::filesystem::copy_options::overwrite_existing,
+						error);
+				}
+			}
+
+			if (error)
+			{
+				BB_ERROR("Could not generate Library model: %s",
+					error.message().c_str());
+			}
+		}
+
 		GameObject* first = nullptr;
 		for (int i = 0; i < importedMeshes.size(); i++)
 		{
@@ -205,9 +259,12 @@ namespace BigBox
 			return false;
 		}
 
-		std::shared_ptr<Texture> texture = Texture::LoadFromFile(path);
-		if (texture == nullptr)
-			return false;
+		TextureImportSettings settings = Texture::LoadImportSettings(path);
+
+		std::shared_ptr<Texture> texture =
+			Texture::LoadFromFile(path, settings);	
+
+		if (texture == nullptr) return false;
 
 		gameObject.GetMaterial().albedo = std::move(texture);
 		gameObject.GetMaterial().useCheckers = false;

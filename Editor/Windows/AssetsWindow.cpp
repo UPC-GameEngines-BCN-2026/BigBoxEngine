@@ -131,6 +131,7 @@ namespace BigBoxEditor
 					m_wrapMode = 0;
 					m_flipX = false;
 					m_flipY = false;
+					m_useLibrary = true;
 
 					std::string metaPath = m_selectedAsset.string() + ".meta";
 					std::ifstream metaFile(metaPath);
@@ -156,6 +157,9 @@ namespace BigBoxEditor
 
 							if (meta.contains("flipY") && meta["flipY"].is_boolean())
 								m_flipY = meta["flipY"].get<bool>();
+
+							if (meta.contains("useLibrary") && meta["useLibrary"].is_boolean())
+								m_useLibrary = meta["useLibrary"].get<bool>();
 						}
 					}
 
@@ -240,6 +244,19 @@ namespace BigBoxEditor
 				ImGui::Checkbox("Flip X", &m_flipX);
 				ImGui::Checkbox("Flip Y", &m_flipY);
 				ImGui::Separator();
+				ImGui::Text("Texture Source");
+
+				const char* sources[] = {
+					"Assets (Original)",
+					"Library (Imported)"
+				};
+
+				int selectedSource = m_useLibrary ? 1 : 0;
+
+				if (ImGui::Combo("Source", &selectedSource, sources, IM_ARRAYSIZE(sources)))
+				{
+					m_useLibrary = (selectedSource == 1);
+				}
 
 				if (ImGui::Button("Save Import Settings"))
 				{
@@ -250,6 +267,7 @@ namespace BigBoxEditor
 					meta["wrapMode"] = m_wrapMode;
 					meta["flipX"] = m_flipX;
 					meta["flipY"] = m_flipY;
+					meta["useLibrary"] = m_useLibrary;
 
 					std::string metaPath = m_selectedAsset.string() + ".meta";
 					std::ofstream metaFile(metaPath);

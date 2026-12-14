@@ -32,6 +32,7 @@ namespace BigBoxEditor
 
         bool m_flipX = false;
         bool m_flipY = false;
+        bool m_useLibrary = true;
 
         //Model Import Settings
         float m_globalScale = 1.0f;

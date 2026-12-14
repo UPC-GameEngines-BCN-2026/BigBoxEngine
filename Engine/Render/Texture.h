@@ -25,6 +25,16 @@ namespace BigBox
 		MirroredRepeat
 	};
 
+	struct TextureImportSettings
+	{
+		TextureFilter minFilter = TextureFilter::LinearMipmapLinear;
+		TextureFilter magFilter = TextureFilter::Linear;
+		TextureWrap wrapMode = TextureWrap::Repeat;
+		bool flipX = false;
+		bool flipY = false;
+		bool useLibrary = true;
+	};
+
 	const char* TextureFilterToName(TextureFilter filter);
 
 	class Texture
@@ -34,8 +44,17 @@ namespace BigBox
 		static void ShutdownLibrary();
 		static int  GetLibraryVersion();
 
-		static std::shared_ptr<Texture> LoadFromFile(std::string path);
-		static std::shared_ptr<Texture> LoadFromMemory(const void* data, size_t size, const std::string& name, const std::string& extension = "");
+		static std::shared_ptr<Texture> LoadFromFile(
+			std::string path,
+			const TextureImportSettings& settings = {});
+		static std::shared_ptr<Texture> LoadFromMemory(
+			const void* data,
+			size_t size, 
+			const std::string& name, 
+			const std::string& extension,
+			const TextureImportSettings& settings);
+		static TextureImportSettings LoadImportSettings(const std::string& path);
+
 
 		static std::shared_ptr<Texture> CreateCheckers();
 

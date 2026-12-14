@@ -31,6 +31,7 @@ target_link_libraries(Engine PUBLIC ${OPENGL_LIBRARIES})
 
 target_link_libraries(Engine PRIVATE assimp::assimp)
 target_link_libraries(Engine PRIVATE DevIL::IL)
+target_link_libraries(Engine PRIVATE DevIL::ILU)
 
 # win32 to avoid building on other platforms. we use dxgi.lib for vram info
 if(WIN32)

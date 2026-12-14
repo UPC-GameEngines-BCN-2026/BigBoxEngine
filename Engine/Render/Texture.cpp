@@ -5,7 +5,11 @@
 
 #include <glad/glad.h>
 #include <IL/il.h>
+#include <IL/ilu.h>
 #include <SDL3/SDL.h>
+#include <fstream>
+#include <nlohmann/json.hpp>
+#include <filesystem>
 
 #include "Core/FileUtils.h"
 #include "Core/Log.h"
@@ -84,11 +88,89 @@ namespace BigBox
 		return ilGetInteger(IL_VERSION_NUM);
 	}
 
+	TextureImportSettings Texture::LoadImportSettings(const std::string& path)
+	{
+		TextureImportSettings settings;
+
+		std::string metaPath = path + ".meta";
+		std::ifstream metaFile(metaPath);
+
+		// Keep default settings if the meta file does not exist
+		if (!metaFile.is_open())
+			return settings;
+
+		nlohmann::json meta = nlohmann::json::parse(
+			metaFile, nullptr, false);
+
+		if (meta.is_discarded() || !meta.is_object())
+			return settings;
+
+		if (meta.contains("minFilter") && meta["minFilter"].is_number_integer())
+		{
+			int value = meta["minFilter"].get<int>();
+
+			if (value >= 0 && value < static_cast<int>(TextureFilter::Count))
+				settings.minFilter = static_cast<TextureFilter>(value);
+		}
+
+		if (meta.contains("magFilter") && meta["magFilter"].is_number_integer())
+		{
+			int value = meta["magFilter"].get<int>();
+
+			if (value == 0 || value == 1)
+				settings.magFilter = static_cast<TextureFilter>(value);
+		}
+
+		if (meta.contains("wrapMode") && meta["wrapMode"].is_number_integer())
+		{
+			int value = meta["wrapMode"].get<int>();
+
+			if (value >= 0 && value <= 2)
+				settings.wrapMode = static_cast<TextureWrap>(value);
+		}
+
+		if (meta.contains("flipX") && meta["flipX"].is_boolean())
+			settings.flipX = meta["flipX"].get<bool>();
+
+		if (meta.contains("flipY") && meta["flipY"].is_boolean())
+			settings.flipY = meta["flipY"].get<bool>();
+
+		if (meta.contains("useLibrary") && meta["useLibrary"].is_boolean())
+			settings.useLibrary = meta["useLibrary"].get<bool>();
+
+		// Return the loaded import settings
+		return settings;
+	}
+
 	std::shared_ptr<Texture> Texture::LoadFromFile(std::string path,
 					const TextureImportSettings& settings)
 	{
+		std::string loadPath = path;
+
+		if (settings.useLibrary)
+		{
+			std::filesystem::path sourcePath =
+				std::filesystem::absolute(path);
+
+			std::filesystem::path assetsPath =
+				std::filesystem::path(BIGBOX_PROJECT_ROOT) / "Assets";
+
+			std::filesystem::path relativePath =
+				sourcePath.lexically_relative(assetsPath);
+
+			if (!relativePath.empty() && *relativePath.begin() != "..")
+			{
+				std::filesystem::path libraryPath =
+					std::filesystem::path(BIGBOX_PROJECT_ROOT)
+					/ "Library" / relativePath;
+
+				if (std::filesystem::exists(libraryPath))
+					loadPath = libraryPath.string();
+			}
+		}
+
 		size_t size = 0;
-		void* data = SDL_LoadFile(path.c_str(), &size);
+		void* data = SDL_LoadFile(loadPath.c_str(), &size);
 		if (data == nullptr)
 		{
 			BB_ERROR("Texture: could not open '%s': %s", path.c_str(), SDL_GetError());
@@ -96,12 +178,64 @@ namespace BigBox
 		}
 
 		std::shared_ptr<Texture> texture = LoadFromMemory(
-			data, size, path, FileUtils::GetExtension(path));
+			data, 
+			size, 
+			loadPath,
+			FileUtils::GetExtension(loadPath),
+			settings);
 
 		SDL_free(data);
 
 		if (texture == nullptr)
 			return nullptr;
+		
+		// Generate the texture copy inside Library
+		std::filesystem::path sourcePath = std::filesystem::absolute(path);
+
+		std::filesystem::path assetsPath = std::filesystem::absolute(
+								std::filesystem::current_path() / "Assets");
+
+		std::filesystem::path relativePath = sourcePath.lexically_relative(assetsPath);
+
+		//Only copy files located inside assets
+		if (!relativePath.empty() && *relativePath.begin() != "..")
+		{
+			std::filesystem::path libraryPath = 
+				std::filesystem::path(BIGBOX_PROJECT_ROOT) / "Library" / relativePath;
+
+			std::error_code error;
+
+			std::filesystem::create_directories(libraryPath.parent_path(), error);
+
+			if (!error)
+			{
+				std::filesystem::copy_file(
+					sourcePath,
+					libraryPath,
+					std::filesystem::copy_options::overwrite_existing,
+					error);
+			}
+
+			if (!error)
+			{
+				std::filesystem::path metaPath = path + ".meta";
+
+				if (std::filesystem::exists(metaPath))
+				{
+					std::filesystem::copy_file(
+						metaPath,
+						libraryPath.string() + ".meta",
+						std::filesystem::copy_options::overwrite_existing,
+						error);
+				}
+			}
+
+			if (error)
+			{
+				BB_ERROR("Could not generate Library texture: %s",
+					error.message().c_str());
+			}
+		} 
 
 		// Apply import settings
 		texture->SetMinFilter(settings.minFilter);
@@ -111,7 +245,7 @@ namespace BigBox
 		return texture;
 	}
 
-	std::shared_ptr<Texture> Texture::LoadFromMemory(const void* data, size_t size, const std::string& name, const std::string& extension)
+	std::shared_ptr<Texture> Texture::LoadFromMemory(const void* data, size_t size, const std::string& name, const std::string& extension, const TextureImportSettings& settings)
 	{
 		ILuint image = 0;
 		ilGenImages(1, &image);
@@ -130,6 +264,10 @@ namespace BigBox
 			ilDeleteImages(1, &image);
 			return nullptr;
 		}
+
+		//Apply image flip
+		if (settings.flipX) iluFlipImage();
+		if (settings.flipY) iluMirror();
 
 		const int width  = ilGetInteger(IL_IMAGE_WIDTH);
 		const int height = ilGetInteger(IL_IMAGE_HEIGHT);
