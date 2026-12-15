@@ -10,6 +10,8 @@
 #include <fstream>
 #include <nlohmann/json.hpp>
 #include <filesystem>
+#include <algorithm>
+#include <cctype>
 
 #include "Core/FileUtils.h"
 #include "Core/Log.h"
@@ -150,6 +152,59 @@ namespace BigBox
 		const std::string& path,
 		const TextureImportSettings& settings)
 	{
+		// Determine the Library destination
+		std::filesystem::path sourcePath =
+			std::filesystem::absolute(path);
+
+		std::filesystem::path assetsPath =
+			std::filesystem::path(BIGBOX_PROJECT_ROOT) / "Assets";
+
+		std::filesystem::path relativePath =
+			sourcePath.lexically_relative(assetsPath);
+
+		if (relativePath.empty() || *relativePath.begin() == "..")
+			return false;
+
+		std::filesystem::path libraryPath =
+			std::filesystem::path(BIGBOX_PROJECT_ROOT)
+			/ "Library" / relativePath;
+
+		libraryPath.replace_extension(".png");
+
+		// Check whether the imported texture is up to date
+		std::filesystem::path metaPath = path + ".meta";
+
+		std::error_code error;
+
+		if (std::filesystem::exists(libraryPath))
+		{
+			auto libraryTime =
+				std::filesystem::last_write_time(libraryPath, error);
+
+			if (!error)
+			{
+				auto sourceTime =
+					std::filesystem::last_write_time(sourcePath, error);
+
+				if (!error)
+				{
+					bool upToDate = libraryTime >= sourceTime;
+
+					if (std::filesystem::exists(metaPath))
+					{
+						auto metaTime =
+							std::filesystem::last_write_time(metaPath, error);
+
+						if (!error && metaTime > libraryTime)
+							upToDate = false;
+					}
+
+					if (upToDate)
+						return true;
+				}
+			}
+		}
+
 		//Load the original image
 		ILuint image = 0; 
 		ilGenImages(1, &image);
@@ -173,27 +228,15 @@ namespace BigBox
 		if (settings.flipX) iluFlipImage();
 		if (settings.flipY) iluMirror();
 
-		//Generate Library path
-		std::filesystem::path sourcePath = 
-			std::filesystem::absolute(path);
+		// Create Library directories
+		std::filesystem::create_directories(
+			libraryPath.parent_path(), error);
 
-		std::filesystem::path assetsPath =
-			std::filesystem::path(BIGBOX_PROJECT_ROOT) / "Assets";
-
-		std::filesystem::path relativePath =
-			sourcePath.lexically_relative(assetsPath);
-
-		if (relativePath.empty() || *relativePath.begin() == "..")
+		if (error)
 		{
 			ilDeleteImages(1, &image);
 			return false;
 		}
-
-		std::filesystem::path libraryPath =
-			std::filesystem::path(BIGBOX_PROJECT_ROOT) / "Library" / relativePath;
-
-		//Save imported image as PNG
-		libraryPath.replace_extension(".png");
 
 		std::error_code error;
 		std::filesystem::create_directories(libraryPath.parent_path(), error);
@@ -208,6 +251,69 @@ namespace BigBox
 		ilDeleteImages(1, &image);
 
 		return true;
+	}
+
+	bool Texture::GenerateLibrary()
+	{
+		std::filesystem::path assetsPath =
+			std::filesystem::path(BIGBOX_PROJECT_ROOT) / "Assets";
+
+		if (!std::filesystem::exists(assetsPath))
+		{
+			BB_ERROR("Assets folder does not exist: %s",
+				assetsPath.string().c_str());
+			return false;
+		}
+
+		bool success = true;
+
+		// Browse all files inside Assets
+		for (const auto& entry :
+			std::filesystem::recursive_directory_iterator(assetsPath))
+		{
+			if (!entry.is_regular_file())
+				continue;
+
+			std::string extension =
+				entry.path().extension().string();
+
+			std::transform(
+				extension.begin(),
+				extension.end(),
+				extension.begin(),
+				[](unsigned char c)
+				{
+					return static_cast<char>(std::tolower(c));
+				});
+
+			// Only import supported texture formats
+			if (extension != ".png" &&
+				extension != ".jpg" &&
+				extension != ".jpeg" &&
+				extension != ".dds" &&
+				extension != ".tga" &&
+				extension != ".bmp")
+			{
+				continue;
+			}
+
+			std::string path = entry.path().string();
+
+			TextureImportSettings settings =
+				LoadImportSettings(path);
+
+			if (!ImportToLibrary(path, settings))
+			{
+				BB_ERROR("Failed to import texture: %s",
+					path.c_str());
+
+				success = false;
+			}
+		}
+
+		BB_LOG("Texture Library generation completed");
+
+		return success;
 	}
 
 	std::shared_ptr<Texture> Texture::LoadFromFile(

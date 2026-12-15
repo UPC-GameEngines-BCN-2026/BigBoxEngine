@@ -57,6 +57,7 @@ namespace BigBox
 		static bool ImportToLibrary(
 				const std::string& path,
 				const TextureImportSettings& settings);
+		static bool GenerateLibrary();
 
 
 		static std::shared_ptr<Texture> CreateCheckers();
