@@ -14,6 +14,10 @@
 #include "Core/FileUtils.h"
 #include "Core/Log.h"
 
+#ifndef BIGBOX_PROJECT_ROOT
+#define BIGBOX_PROJECT_ROOT "."
+#endif
+
 namespace BigBox
 {
 
@@ -142,102 +146,133 @@ namespace BigBox
 		return settings;
 	}
 
-	std::shared_ptr<Texture> Texture::LoadFromFile(std::string path,
-					const TextureImportSettings& settings)
+	bool Texture::ImportToLibrary(
+		const std::string& path,
+		const TextureImportSettings& settings)
+	{
+		//Load the original image
+		ILuint image = 0; 
+		ilGenImages(1, &image);
+		ilBindImage(image);
+
+		if (!ilLoadImage(path.c_str()))
+		{
+			BB_ERROR("Could not load image: %s", path.c_str());
+			ilDeleteImages(1, &image);
+			return false;
+		}
+
+		if (!ilConvertImage(IL_RGBA, IL_UNSIGNED_BYTE))
+		{
+			BB_ERROR("Could not convert texture: %s", path.c_str());
+			ilDeleteImages(1, &image);
+			return false;
+		}
+
+		//Apply import settings
+		if (settings.flipX) iluFlipImage();
+		if (settings.flipY) iluMirror();
+
+		//Generate Library path
+		std::filesystem::path sourcePath = 
+			std::filesystem::absolute(path);
+
+		std::filesystem::path assetsPath =
+			std::filesystem::path(BIGBOX_PROJECT_ROOT) / "Assets";
+
+		std::filesystem::path relativePath =
+			sourcePath.lexically_relative(assetsPath);
+
+		if (relativePath.empty() || *relativePath.begin() == "..")
+		{
+			ilDeleteImages(1, &image);
+			return false;
+		}
+
+		std::filesystem::path libraryPath =
+			std::filesystem::path(BIGBOX_PROJECT_ROOT) / "Library" / relativePath;
+
+		//Save imported image as PNG
+		libraryPath.replace_extension(".png");
+
+		std::error_code error;
+		std::filesystem::create_directories(libraryPath.parent_path(), error);
+
+		if (error || !ilSaveImage(libraryPath.string().c_str()))
+		{
+			BB_ERROR("Could not save texture: %s", libraryPath.string().c_str());
+			ilDeleteImages(1, &image);
+			return false;
+		}
+
+		ilDeleteImages(1, &image);
+
+		return true;
+	}
+
+	std::shared_ptr<Texture> Texture::LoadFromFile(
+		std::string path,
+		const TextureImportSettings& settings)
 	{
 		std::string loadPath = path;
+		TextureImportSettings loadSettings = settings;
 
-		if (settings.useLibrary)
+		// Check whether the original texture belongs to Assets
+		std::filesystem::path sourcePath =
+			std::filesystem::absolute(path);
+
+		std::filesystem::path assetsPath =
+			std::filesystem::path(BIGBOX_PROJECT_ROOT) / "Assets";
+
+		std::filesystem::path relativePath =
+			sourcePath.lexically_relative(assetsPath);
+
+		bool isAsset = !relativePath.empty()
+			&& *relativePath.begin() != "..";
+
+		// Generate and load the imported texture
+		if (settings.useLibrary && isAsset)
 		{
-			std::filesystem::path sourcePath =
-				std::filesystem::absolute(path);
-
-			std::filesystem::path assetsPath =
-				std::filesystem::path(BIGBOX_PROJECT_ROOT) / "Assets";
-
-			std::filesystem::path relativePath =
-				sourcePath.lexically_relative(assetsPath);
-
-			if (!relativePath.empty() && *relativePath.begin() != "..")
+			if (ImportToLibrary(path, settings))
 			{
 				std::filesystem::path libraryPath =
 					std::filesystem::path(BIGBOX_PROJECT_ROOT)
 					/ "Library" / relativePath;
 
-				if (std::filesystem::exists(libraryPath))
-					loadPath = libraryPath.string();
+				libraryPath.replace_extension(".png");
+
+				loadPath = libraryPath.string();
+
+				// Flip is already applied during import
+				loadSettings.flipX = false;
+				loadSettings.flipY = false;
 			}
 		}
 
+		// Read the selected image
 		size_t size = 0;
 		void* data = SDL_LoadFile(loadPath.c_str(), &size);
+
 		if (data == nullptr)
 		{
-			BB_ERROR("Texture: could not open '%s': %s", path.c_str(), SDL_GetError());
+			BB_ERROR("Texture: could not open '%s': %s",
+				loadPath.c_str(), SDL_GetError());
 			return nullptr;
 		}
 
 		std::shared_ptr<Texture> texture = LoadFromMemory(
-			data, 
-			size, 
+			data,
+			size,
 			loadPath,
 			FileUtils::GetExtension(loadPath),
-			settings);
+			loadSettings);
 
 		SDL_free(data);
 
 		if (texture == nullptr)
 			return nullptr;
-		
-		// Generate the texture copy inside Library
-		std::filesystem::path sourcePath = std::filesystem::absolute(path);
 
-		std::filesystem::path assetsPath = std::filesystem::absolute(
-								std::filesystem::current_path() / "Assets");
-
-		std::filesystem::path relativePath = sourcePath.lexically_relative(assetsPath);
-
-		//Only copy files located inside assets
-		if (!relativePath.empty() && *relativePath.begin() != "..")
-		{
-			std::filesystem::path libraryPath = 
-				std::filesystem::path(BIGBOX_PROJECT_ROOT) / "Library" / relativePath;
-
-			std::error_code error;
-
-			std::filesystem::create_directories(libraryPath.parent_path(), error);
-
-			if (!error)
-			{
-				std::filesystem::copy_file(
-					sourcePath,
-					libraryPath,
-					std::filesystem::copy_options::overwrite_existing,
-					error);
-			}
-
-			if (!error)
-			{
-				std::filesystem::path metaPath = path + ".meta";
-
-				if (std::filesystem::exists(metaPath))
-				{
-					std::filesystem::copy_file(
-						metaPath,
-						libraryPath.string() + ".meta",
-						std::filesystem::copy_options::overwrite_existing,
-						error);
-				}
-			}
-
-			if (error)
-			{
-				BB_ERROR("Could not generate Library texture: %s",
-					error.message().c_str());
-			}
-		} 
-
-		// Apply import settings
+		// Apply OpenGL import settings
 		texture->SetMinFilter(settings.minFilter);
 		texture->SetMagFilter(settings.magFilter);
 		texture->SetWrapMode(settings.wrapMode);

@@ -54,6 +54,9 @@ namespace BigBox
 			const std::string& extension,
 			const TextureImportSettings& settings);
 		static TextureImportSettings LoadImportSettings(const std::string& path);
+		static bool ImportToLibrary(
+				const std::string& path,
+				const TextureImportSettings& settings);
 
 
 		static std::shared_ptr<Texture> CreateCheckers();
