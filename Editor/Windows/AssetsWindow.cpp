@@ -169,6 +169,7 @@ namespace BigBoxEditor
 					m_axis = 0;
 					m_ignoreCameras = false;
 					m_ignoreLights = false;
+					m_modelUseLibrary = false;
 
 					// Load model settings from meta file
 					if (extension == ".fbx" || extension == ".obj" ||
@@ -195,6 +196,9 @@ namespace BigBoxEditor
 
 								if (meta.contains("ignoreLights") && meta["ignoreLights"].is_boolean())
 									m_ignoreLights = meta["ignoreLights"].get<bool>();
+
+								if (meta.contains("useLibrary") && meta["useLibrary"].is_boolean())
+									m_modelUseLibrary = meta["useLibrary"].get<bool>();
 							}
 						}
 					}
@@ -304,6 +308,21 @@ namespace BigBoxEditor
 				ImGui::Checkbox("Ignore Lights", &m_ignoreLights);
 				ImGui::Separator();
 
+				ImGui::Text("Model Source");
+
+				const char* modelSources[] = {
+					"Assets (Original)",
+					"Library (Imported)"
+				};
+
+				int selectedModelSource = m_modelUseLibrary ? 1 : 0;
+
+				if (ImGui::Combo("Source", &selectedModelSource,
+					modelSources, IM_ARRAYSIZE(modelSources)))
+				{
+					m_modelUseLibrary = (selectedModelSource == 1);
+				}
+
 				if (ImGui::Button("Save Import Settings"))
 				{
 					nlohmann::json meta;
@@ -312,6 +331,7 @@ namespace BigBoxEditor
 					meta["axis"] = m_axis;
 					meta["ignoreCameras"] = m_ignoreCameras;
 					meta["ignoreLights"] = m_ignoreLights;
+					meta["useLibrary"] = m_modelUseLibrary;
 
 					std::string metaPath = m_selectedAsset.string() + ".meta";
 
@@ -340,6 +360,7 @@ namespace BigBoxEditor
 					settings.axis = m_axis;
 					settings.ignoreCameras = m_ignoreCameras;
 					settings.ignoreLights = m_ignoreLights;
+					settings.useLibrary = m_modelUseLibrary;
 
 					if (m_onImportModel) 
 					{

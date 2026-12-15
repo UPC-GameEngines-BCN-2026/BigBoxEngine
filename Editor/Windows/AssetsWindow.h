@@ -39,6 +39,7 @@ namespace BigBoxEditor
         int m_axis = 0;
         bool m_ignoreCameras = false;
         bool m_ignoreLights = false;
+        bool m_modelUseLibrary = false;
 
 		void DrawFolderTree(const std::filesystem::path& path);
 

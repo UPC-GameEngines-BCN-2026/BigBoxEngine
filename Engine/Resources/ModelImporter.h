@@ -23,6 +23,7 @@ namespace BigBox
 		int axis = 0; //0: Y Up, 1: Z Up
 		bool ignoreCameras = false;
 		bool ignoreLights = false;
+		bool useLibrary = false;
 	};
 
 	namespace ModelImporter

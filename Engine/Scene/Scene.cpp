@@ -21,6 +21,10 @@
 #include "Resources/ModelImporter.h"
 #include "Shaders/Shader.h"
 
+#ifndef BIGBOX_PROJECT_ROOT
+#define BIGBOX_PROJECT_ROOT "."
+#endif
+
 namespace BigBox
 {
 
@@ -180,10 +184,6 @@ namespace BigBox
 
 	GameObject* Scene::LoadModel(const std::string& path, const ModelImportSettings& settings)
 	{
-		std::vector<ImportedMesh> importedMeshes;
-		if (!ModelImporter::Import(path, importedMeshes, settings))
-			return nullptr;
-
 		// Generate the model copy inside Library
 		std::filesystem::path sourcePath =
 			std::filesystem::absolute(path);
@@ -194,9 +194,10 @@ namespace BigBox
 		std::filesystem::path relativePath =
 			sourcePath.lexically_relative(assetsPath);
 
+		std::filesystem::path importPath = sourcePath;
+
 		// Only copy models located inside Assets
-		if (!relativePath.empty() &&
-			*relativePath.begin() != "..")
+		if (!relativePath.empty() && *relativePath.begin() != "..")
 		{
 			std::filesystem::path libraryPath =
 				std::filesystem::path(BIGBOX_PROJECT_ROOT)
@@ -235,7 +236,16 @@ namespace BigBox
 				BB_ERROR("Could not generate Library model: %s",
 					error.message().c_str());
 			}
+			else if (settings.useLibrary)
+			{
+				importPath = libraryPath;
+			}
 		}
+
+		std::vector<ImportedMesh> importedMeshes;
+
+		if (!ModelImporter::Import(importPath.string(), importedMeshes, settings))
+			return nullptr;
 
 		GameObject* first = nullptr;
 		for (int i = 0; i < importedMeshes.size(); i++)

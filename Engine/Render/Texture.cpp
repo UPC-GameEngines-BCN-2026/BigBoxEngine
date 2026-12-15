@@ -77,6 +77,7 @@ namespace BigBox
 	void Texture::InitLibrary()
 	{
 		ilInit();
+		iluInit();
 
 		ilEnable(IL_ORIGIN_SET);
 		ilOriginFunc(IL_ORIGIN_LOWER_LEFT);
@@ -238,7 +239,6 @@ namespace BigBox
 			return false;
 		}
 
-		std::error_code error;
 		std::filesystem::create_directories(libraryPath.parent_path(), error);
 
 		if (error || !ilSaveImage(libraryPath.string().c_str()))
