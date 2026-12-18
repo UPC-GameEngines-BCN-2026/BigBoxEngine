@@ -18,7 +18,7 @@ namespace BigBox
     {
     public:
         static constexpr const char* GLSL_VERSION = "#version 460";
-        static constexpr const char* DEFAULT_MODEL_PATH = "Assets/Resources/Baker_house.fbx";
+        static constexpr const char* DEFAULT_MODEL_PATH = "Assets/Resources/Street/Street environment_V01.FBX";
 
         Application();
         ~Application();

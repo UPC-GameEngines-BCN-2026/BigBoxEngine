@@ -79,7 +79,7 @@ namespace BigBox
         ModelImporter::InitLibrary();
 
         m_scene = std::make_unique<Scene>(); // needs GL loaded: it creates meshes and shaders
-        if (m_scene->LoadModel(DEFAULT_MODEL_PATH) == nullptr)
+        if (m_scene->LoadModel(DEFAULT_MODEL_PATH, true) == nullptr)
             SDL_Log("Could not load the default model '%s'", DEFAULT_MODEL_PATH);
 
         m_context.window    = m_window;

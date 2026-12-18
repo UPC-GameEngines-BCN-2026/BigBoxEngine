@@ -177,7 +177,7 @@ namespace BigBox
 		}
 	}
 
-	GameObject* Scene::LoadModel(const std::string& path)
+	GameObject* Scene::LoadModel(const std::string& path, bool useNodeTransforms)
 	{
 		std::vector<ImportedMesh> importedMeshes;
 		if (!ModelImporter::Import(path, importedMeshes))
@@ -189,6 +189,8 @@ namespace BigBox
 			m_gameObjects.push_back(std::make_unique<GameObject>(importedMeshes[i].name, importedMeshes[i].mesh));
 			GameObject* gameObject = m_gameObjects.back().get();
 			gameObject->GetMaterial().albedo = importedMeshes[i].texture;
+			if (useNodeTransforms)
+				gameObject->GetTransform().SetTransformMatrix(importedMeshes[i].transform);
 
 			if (i == 0)
 				first = gameObject;

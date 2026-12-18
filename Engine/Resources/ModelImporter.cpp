@@ -117,11 +117,23 @@ namespace BigBox
 		return nullptr;
 	}
 
+	static glm::mat4 ToGlm(const aiMatrix4x4& m)
+	{
+		return glm::mat4(
+			m.a1, m.b1, m.c1, m.d1,
+			m.a2, m.b2, m.c2, m.d2,
+			m.a3, m.b3, m.c3, m.d3,
+			m.a4, m.b4, m.c4, m.d4);
+	}
+
 	static void ProcessNode(const aiNode& node, const aiScene& scene, const std::string& fileName,
+							const glm::mat4& parentTransform,
 							std::vector<std::shared_ptr<Mesh>>& meshes,
 							const std::vector<std::shared_ptr<Texture>>& textures,
 							std::vector<ImportedMesh>& outMeshes)
 	{
+		const glm::mat4 transform = parentTransform * ToGlm(node.mTransformation);
+
 		for (unsigned int i = 0; i < node.mNumMeshes; ++i)
 		{
 			const unsigned int meshIndex = node.mMeshes[i];
@@ -138,11 +150,12 @@ namespace BigBox
 				imported.name = fileName;
 			imported.mesh = meshes[meshIndex];
 			imported.texture = textures[source.mMaterialIndex];
+			imported.transform = transform;
 			outMeshes.push_back(std::move(imported));
 		}
 
 		for (unsigned int i = 0; i < node.mNumChildren; ++i)
-			ProcessNode(*node.mChildren[i], scene, fileName, meshes, textures, outMeshes);
+			ProcessNode(*node.mChildren[i], scene, fileName, transform, meshes, textures, outMeshes);
 	}
 
 	void ModelImporter::InitLibrary()
@@ -181,7 +194,7 @@ namespace BigBox
 
 		std::vector<std::shared_ptr<Mesh>> meshes(scene->mNumMeshes);
 		const size_t previousCount = outMeshes.size();
-		ProcessNode(*scene->mRootNode, *scene, FileUtils::GetFileNameWithoutExtension(path), meshes, textures, outMeshes);
+		ProcessNode(*scene->mRootNode, *scene, FileUtils::GetFileNameWithoutExtension(path), glm::mat4(1.0f), meshes, textures, outMeshes);
 
 		BB_LOG("Model '%s' imported: %u meshes, %u materials",
 			FileUtils::GetFileName(path).c_str(), scene->mNumMeshes, scene->mNumMaterials);
