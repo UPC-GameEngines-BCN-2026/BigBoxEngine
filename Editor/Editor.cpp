@@ -21,6 +21,7 @@
 #include "Primitives/PrimitivesType.h"
 #include "Scene/GameObject.h"
 #include "Scene/Scene.h"
+#include "Scene/SceneSerializer.h"
 #include "Core/Log.h"
 
 namespace BigBoxEditor {
@@ -28,6 +29,12 @@ namespace BigBoxEditor {
     static const char* ENGINE_INFO_PATH = "Data/Config/engine.json";
     static const char* HELP_MENU_PATH   = "Data/Config/help_menu.json";
     static const int   DUMMY_WINDOWS    = 3;
+
+    static const char* SETTINGS_PATH    = "Settings/editor.json";
+
+    static const SDL_DialogFileFilter SCENE_FILTERS[] = {
+        { "Scene Files", "scene" }
+    };
 
     bool Editor::Init(const BigBox::EngineContext& context, const char* glslVersion)
     {
@@ -59,6 +66,16 @@ namespace BigBoxEditor {
             about.action = "about";
             m_helpItems.push_back(about);
         }
+
+        char* currentFolder = SDL_GetCurrentDirectory();
+        if (currentFolder != nullptr)
+        {
+            m_assetsFolder = std::string(currentFolder) + "Assets" + currentFolder[SDL_strlen(currentFolder) - 1];
+            SDL_free(currentFolder);
+        }
+
+        if (m_settings.Load(SETTINGS_PATH))
+            m_settings.Apply(m_context);
 
         AddWindow<ConfigurationWindow>(m_context, m_engineInfo);
         AddWindow<ScreenWindow>(*m_context.scene, m_selection);
@@ -205,6 +222,109 @@ namespace BigBoxEditor {
 
     }
 
+    void Editor::OpenSaveSceneDialog()
+    {
+        SDL_ShowSaveFileDialog(OnSaveSceneDialogClosed, this, m_context.window, SCENE_FILTERS, 1, m_assetsFolder.c_str());
+    }
+
+    void Editor::OpenLoadSceneDialog()
+    {
+        SDL_ShowOpenFileDialog(OnLoadSceneDialogClosed, this, m_context.window, SCENE_FILTERS, 1, m_assetsFolder.c_str(), false);
+    }
+
+    void SDLCALL Editor::OnSaveSceneDialogClosed(void* userdata, const char* const* filelist, int filter)
+    {
+        Editor* editor = static_cast<Editor*>(userdata);
+        std::lock_guard<std::mutex> lock(editor->m_dialogMutex);
+
+        if (filelist == nullptr)
+            editor->m_dialogError = SDL_GetError();
+        else if (filelist[0] == nullptr)
+            editor->m_dialogCancelled = true;
+        else
+            editor->m_saveScenePath = filelist[0];
+    }
+
+    void SDLCALL Editor::OnLoadSceneDialogClosed(void* userdata, const char* const* filelist, int filter)
+    {
+        Editor* editor = static_cast<Editor*>(userdata);
+        std::lock_guard<std::mutex> lock(editor->m_dialogMutex);
+
+        if (filelist == nullptr)
+            editor->m_dialogError = SDL_GetError();
+        else if (filelist[0] == nullptr)
+            editor->m_dialogCancelled = true;
+        else
+            editor->m_loadScenePath = filelist[0];
+    }
+
+    void Editor::ProcessSceneDialogResult()
+    {
+        std::string savePath;
+        std::string loadPath;
+        {
+            std::lock_guard<std::mutex> lock(m_dialogMutex);
+            savePath = m_saveScenePath;
+            loadPath = m_loadScenePath;
+            m_saveScenePath = "";
+            m_loadScenePath = "";
+        }
+
+        if (savePath != "")
+        {
+            bool canSave = true;
+            if (BigBox::FileUtils::GetExtension(savePath) != "scene")
+            {
+                savePath = savePath + ".scene";
+                if (BigBox::FileUtils::FileExists(savePath) == true)
+                {
+                    BB_WARN("'%s' already exists, select it in the dialog to overwrite it", savePath.c_str());
+                    canSave = false;
+                }
+            }
+            if (canSave == true)
+                BigBox::SceneSerializer::SaveScene(*m_context.scene, savePath);
+        }
+
+        if (loadPath != "")
+        {
+            m_sceneToLoad = loadPath;
+            m_openLoadPopup = true;
+        }
+    }
+
+    void Editor::DrawLoadScenePopup()
+    {
+        if (m_openLoadPopup == true)
+        {
+            ImGui::OpenPopup("Load Scene");
+            m_openLoadPopup = false;
+        }
+
+        ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+        if (ImGui::BeginPopupModal("Load Scene", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        {
+            ImGui::Text("Load '%s'?", BigBox::FileUtils::GetFileName(m_sceneToLoad).c_str());
+            ImGui::Text("The current scene will be discarded. Changes that are not saved will be lost.");
+            ImGui::Separator();
+
+            if (ImGui::Button("Load", ImVec2(120.0f, 0.0f)))
+            {
+                if (BigBox::SceneSerializer::LoadScene(*m_context.scene, m_sceneToLoad))
+                {
+                    m_selection.gameObject = nullptr;
+                    ImGui::ClearDragDrop();
+                }
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("Cancel", ImVec2(120.0f, 0.0f)))
+                ImGui::CloseCurrentPopup();
+
+            ImGui::EndPopup();
+        }
+    }
+
     void Editor::Update()
     {
         ImGui_ImplOpenGL3_NewFrame();
@@ -212,9 +332,14 @@ namespace BigBoxEditor {
         ImGui::NewFrame();
 		ImGuizmo::BeginFrame();
         ProcessFileDialogResult();
+        ProcessSceneDialogResult();
 
         if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_I, ImGuiInputFlags_RouteGlobal))
 			OpenFileDialog();
+        if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_S, ImGuiInputFlags_RouteGlobal))
+            OpenSaveSceneDialog();
+        if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_O, ImGuiInputFlags_RouteGlobal))
+            OpenLoadSceneDialog();
 
 
         DrawMainMenuBar();
@@ -225,6 +350,8 @@ namespace BigBoxEditor {
             BuildDefaultDockLayout(dockspaceId);
             m_dockLayoutBuilt = true;
 		}
+
+        DrawLoadScenePopup();
 
         for (auto& window : m_windows) {
             window->Draw();
@@ -241,6 +368,9 @@ namespace BigBoxEditor {
 
     void Editor::Shutdown()
     {
+        m_settings.ReadFrom(m_context);
+        m_settings.Save(SETTINGS_PATH);
+
         m_windows.clear();   // destroys ConfigurationWindow -> releases the DXGI adapter
         m_aboutWindow = nullptr;
 
@@ -290,6 +420,12 @@ namespace BigBoxEditor {
     {
         if (ImGui::BeginMenu("File"))
         {
+            if (ImGui::MenuItem("Save Scene", "Ctrl+S"))
+                OpenSaveSceneDialog();
+            if (ImGui::MenuItem("Load Scene", "Ctrl+O"))
+                OpenLoadSceneDialog();
+            ImGui::Separator();
+
             if (ImGui::BeginMenu("Add")) {
                 if (ImGui::BeginMenu("New Primitive Object")){
                     for (int i = 0; i < static_cast<int>(BigBox::PrimitiveType::Count); ++i) {

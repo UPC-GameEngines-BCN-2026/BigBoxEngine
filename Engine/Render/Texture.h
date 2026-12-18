@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace BigBox
 {
@@ -30,6 +31,8 @@ namespace BigBox
 		static std::shared_ptr<Texture> LoadFromFile(std::string path);
 		static std::shared_ptr<Texture> LoadFromMemory(const void* data, size_t size, const std::string& name, const std::string& extension = "");
 
+		static std::shared_ptr<Texture> LoadFromPixels(const std::string& name, int width, int height, const unsigned char* rgbaPixels);
+
 		static std::shared_ptr<Texture> CreateCheckers();
 
 		~Texture();
@@ -44,6 +47,9 @@ namespace BigBox
 		int GetWidth() const { return m_width; }
 		int GetHeight() const { return m_height; }
 		const std::string& GetPath() const { return m_path; }
+		const std::string& GetLibraryPath() const { return m_libraryPath; }
+		void SetLibraryPath(const std::string& path) { m_libraryPath = path; }
+		std::vector<unsigned char> ReadPixels() const;
 
 		TextureFilter GetMinFilter() const { return m_minFilter; }
 		TextureFilter GetMagFilter() const { return m_magFilter; }
@@ -57,6 +63,7 @@ namespace BigBox
 		int m_width = 0;
 		int m_height = 0;
 		std::string m_path;
+		std::string m_libraryPath;
 
 		TextureFilter m_minFilter = TextureFilter::LinearMipmapLinear;
 		TextureFilter m_magFilter = TextureFilter::Linear;

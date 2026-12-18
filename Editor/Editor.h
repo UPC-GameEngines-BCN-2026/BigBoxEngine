@@ -10,6 +10,7 @@
 
 #include "Core/EngineContext.h"
 #include "Core/EngineInfo.h"
+#include "Editor/EditorSettings.h"
 #include "Editor/EditorWindow.h"
 #include "Editor/Selection.h"
 
@@ -72,6 +73,22 @@ namespace BigBoxEditor
 		
         static void SDLCALL OnFileDialogClosed(void* userdata, const char* const* filelist, int filter);
         
+		void OpenSaveSceneDialog();
+		void OpenLoadSceneDialog();
+		void ProcessSceneDialogResult();
+		static void SDLCALL OnSaveSceneDialogClosed(void* userdata, const char* const* filelist, int filter);
+		static void SDLCALL OnLoadSceneDialogClosed(void* userdata, const char* const* filelist, int filter);
+
+		std::string m_saveScenePath;
+		std::string m_loadScenePath;
+		std::string m_assetsFolder;
+
+		void DrawLoadScenePopup();
+		std::string m_sceneToLoad;
+		bool m_openLoadPopup = false;
+
+		EditorSettings m_settings;
+
 		std::mutex m_dialogMutex;
 		std::vector<std::string> m_dialogPaths;
 		bool m_dialogCancelled = false;

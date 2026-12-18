@@ -4,6 +4,10 @@
 #include "Scene/GameObject.h"
 #include "Primitives/Primitives.h"
 #include "Render/Mesh.h"
+#include "Core/JsonUtils.h"
+#include "Core/Log.h"
+#include "Core/UUID.h"
+#include "Scene/ComponentType.h"
 
 
 namespace BigBox
@@ -12,12 +16,14 @@ namespace BigBox
 	GameObject::GameObject(std::string name, std::unique_ptr<Primitive> primitive)
 		: m_name(std::move(name)), m_primitive(std::move(primitive))
 	{
+		m_uid = GenerateUUID();
 	}
 
 	GameObject::GameObject(std::string name, std::shared_ptr<Mesh> mesh)
 		: m_name(std::move(name))
 	{
 		m_meshComponent.mesh = std::move(mesh);
+		m_uid = GenerateUUID();
 	}
 
 	GameObject::~GameObject() = default;
@@ -78,6 +84,82 @@ namespace BigBox
 			return true;
 		}
 		return false;
+	}
+
+
+	void GameObject::Save(nlohmann::json& j) const
+	{
+		j["UID"] = m_uid;
+		if (m_parent != nullptr)
+			j["ParentUID"] = m_parent->GetUID();
+		else
+			j["ParentUID"] = 0;
+		j["Name"] = m_name;
+		m_transform.Save(j);
+
+		nlohmann::json components = nlohmann::json::array();
+		if (m_primitive != nullptr)
+		{
+			nlohmann::json component;
+			component["Type"] = static_cast<int>(ComponentType::Primitive);
+			component["Shape"] = PrimitiveTypeToName(m_primitiveType);
+			components.push_back(component);
+		}
+		if (m_meshComponent.path != "")
+		{
+			nlohmann::json meshJson;
+			m_meshComponent.Save(meshJson);
+			components.push_back(meshJson);
+
+			nlohmann::json materialJson;
+			m_material.Save(materialJson);
+			components.push_back(materialJson);
+		}
+		j["Components"] = components;
+	}
+
+	void GameObject::Load(const nlohmann::json& j)
+	{
+		m_name = JsonUtils::GetString(j, "Name", m_name);
+		m_uid = JsonUtils::GetUInt(j, "UID", m_uid);
+		m_transform.Load(j);
+
+		auto components = j.find("Components");
+		if (components == j.end() || components->is_array() == false)
+			return;
+
+		for (int i = 0; i < components->size(); i++)
+		{
+			const nlohmann::json& component = (*components)[i];
+			int type = JsonUtils::GetInt(component, "Type", -1);
+
+			if (type == static_cast<int>(ComponentType::Mesh))
+			{
+				m_meshComponent.Load(component);
+			}
+			else if (type == static_cast<int>(ComponentType::Material))
+			{
+				m_material.Load(component);
+			}
+			else if (type == static_cast<int>(ComponentType::Primitive))
+			{
+				std::string shape = JsonUtils::GetString(component, "Shape");
+				for (int p = 0; p < static_cast<int>(PrimitiveType::Count); p++)
+				{
+					if (shape == PrimitiveTypeToName(static_cast<PrimitiveType>(p)))
+					{
+						m_primitiveType = static_cast<PrimitiveType>(p);
+						m_primitive = CreatePrimitive(m_primitiveType);
+					}
+				}
+				if (m_primitive == nullptr)
+					BB_WARN("'%s' has an unknown shape '%s'", m_name.c_str(), shape.c_str());
+			}
+			else
+			{
+				BB_WARN("'%s' has an unknown component", m_name.c_str());
+			}
+		}
 	}
 
 

@@ -1,4 +1,8 @@
 #include "Primitives/Primitives.h"
+#include "Primitives/Cube.h"
+#include "Primitives/Sphere.h"
+#include "Primitives/Cylinder.h"
+#include "Primitives/Pyramid.h"
 #include "Shaders/Shader.h"
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -61,6 +65,20 @@ namespace BigBox
 
 		if (!cullingEnabled)
 			glDisable(GL_CULL_FACE);
+	}
+
+	std::unique_ptr<Primitive> CreatePrimitive(PrimitiveType type)
+	{
+		if (type == PrimitiveType::Cube)
+			return std::make_unique<Cube>();
+		else if (type == PrimitiveType::Sphere)
+			return std::make_unique<Sphere>();
+		else if (type == PrimitiveType::Cylinder)
+			return std::make_unique<Cylinder>();
+		else if (type == PrimitiveType::Pyramid)
+			return std::make_unique<Pyramid>();
+		else
+			return nullptr;
 	}
 
 	/*void Primitive::SetPosition(const glm::vec3& position)

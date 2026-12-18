@@ -17,6 +17,8 @@ namespace BigBox
 		std::string name;
 		std::shared_ptr<Mesh> mesh;
 		std::shared_ptr<Texture> texture;
+		std::string meshPath;
+		int material = 0;
 		glm::mat4 transform = glm::mat4(1.0f);
 	};
 

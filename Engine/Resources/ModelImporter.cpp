@@ -14,6 +14,7 @@
 #include "Render/Mesh.h"
 #include "Render/Texture.h"
 #include "Core/Log.h"
+#include "Resources/Library.h"
 
 namespace BigBox
 {
@@ -40,7 +41,7 @@ namespace BigBox
 		LogLevel m_level;
 	};
 
-	static std::shared_ptr<Mesh> CreateMesh(const aiMesh& source)
+	static std::shared_ptr<Mesh> CreateMesh(const aiMesh& source, const std::string& libraryPath)
 	{
 		std::vector<Vertex> vertices;
 		for (unsigned int i = 0; i < source.mNumVertices; i++)
@@ -79,12 +80,16 @@ namespace BigBox
 			source.HasTextureCoords(0) ? ", uvs" : "",
 			source.HasVertexColors(0) ? ", colors" : "");
 
+		Library::SaveMesh(libraryPath, source.mName.C_Str(), vertices, indices,
+			source.HasNormals(), source.HasTextureCoords(0), source.HasVertexColors(0));
+
 		return std::make_shared<Mesh>(source.mName.C_Str(), vertices, indices,
 			source.HasNormals(), source.HasTextureCoords(0), source.HasVertexColors(0));
 	}
 
-	static std::shared_ptr<Texture> LoadMaterialTexture(const aiScene& scene, const aiMaterial& material, const std::string& modelDirectory)
+	static std::shared_ptr<Texture> LoadMaterialTexture(const aiScene& scene, const aiMaterial& material, const std::string& modelPath, bool& outMissing)
 	{
+		const std::string modelDirectory = FileUtils::GetDirectory(modelPath);
 		aiString texturePath;
 		if (material.GetTexture(aiTextureType_DIFFUSE, 0, &texturePath) != AI_SUCCESS &&
 			material.GetTexture(aiTextureType_BASE_COLOR, 0, &texturePath) != AI_SUCCESS)
@@ -93,8 +98,14 @@ namespace BigBox
 		if (const aiTexture* embedded = scene.GetEmbeddedTexture(texturePath.C_Str()))
 		{
 			if (embedded->mHeight == 0)
-				return Texture::LoadFromMemory(embedded->pcData, embedded->mWidth,
-					std::string(texturePath.C_Str()) + " (embedded)", embedded->achFormatHint);
+			{
+				std::string name = std::string(texturePath.C_Str()) + " (embedded)";
+				std::shared_ptr<Texture> texture = Texture::LoadFromMemory(embedded->pcData, embedded->mWidth,
+					name, embedded->achFormatHint);
+				if (texture != nullptr)
+					Library::SaveTexture(*texture, Library::GetEmbeddedTexturePath(modelPath, name));
+				return texture;
+			}
 
 			BB_WARN("Embedded texture '%s' is not compressed, it is not supported yet", texturePath.C_Str());
 			return nullptr;
@@ -110,9 +121,10 @@ namespace BigBox
 		for (std::string candidate : candidates)
 		{
 			if (FileUtils::FileExists(candidate))
-				return Texture::LoadFromFile(candidate);
+				return Library::LoadTexture(candidate);
 		}
 
+		outMissing = true;
 		BB_WARN("Texture '%s' of material '%s' not found", original.c_str(), material.GetName().C_Str());
 		return nullptr;
 	}
@@ -126,7 +138,7 @@ namespace BigBox
 			m.a4, m.b4, m.c4, m.d4);
 	}
 
-	static void ProcessNode(const aiNode& node, const aiScene& scene, const std::string& fileName,
+	static void ProcessNode(const aiNode& node, const aiScene& scene, const std::string& modelPath,
 							const glm::mat4& parentTransform,
 							std::vector<std::shared_ptr<Mesh>>& meshes,
 							const std::vector<std::shared_ptr<Texture>>& textures,
@@ -141,21 +153,24 @@ namespace BigBox
 			if ((source.mPrimitiveTypes & aiPrimitiveType_TRIANGLE) == 0)
 				continue;
 
+			const std::string meshPath = Library::GetMeshPath(modelPath, source.mName.C_Str(), meshIndex);
 			if (meshes[meshIndex] == nullptr)
-				meshes[meshIndex] = CreateMesh(source);
+				meshes[meshIndex] = CreateMesh(source, meshPath);
 
 			ImportedMesh imported;
 			imported.name = node.mName.length > 0 ? node.mName.C_Str() : source.mName.C_Str();
 			if (imported.name.empty())
-				imported.name = fileName;
+				imported.name = FileUtils::GetFileNameWithoutExtension(modelPath);
 			imported.mesh = meshes[meshIndex];
+			imported.meshPath = meshPath;
+			imported.material = source.mMaterialIndex;
 			imported.texture = textures[source.mMaterialIndex];
 			imported.transform = transform;
 			outMeshes.push_back(std::move(imported));
 		}
 
 		for (unsigned int i = 0; i < node.mNumChildren; ++i)
-			ProcessNode(*node.mChildren[i], scene, fileName, transform, meshes, textures, outMeshes);
+			ProcessNode(*node.mChildren[i], scene, modelPath, transform, meshes, textures, outMeshes);
 	}
 
 	void ModelImporter::InitLibrary()
@@ -185,16 +200,19 @@ namespace BigBox
 			return false;
 		}
 
-		const std::string directory = FileUtils::GetDirectory(path);
+		bool missingTextures = false;
 		int numMeshes = scene->mNumMeshes;
 
 		std::vector<std::shared_ptr<Texture>> textures(scene->mNumMaterials);
 		for (unsigned int i = 0; i < scene->mNumMaterials; ++i)
-			textures[i] = LoadMaterialTexture(*scene, *scene->mMaterials[i], directory);
+			textures[i] = LoadMaterialTexture(*scene, *scene->mMaterials[i], path, missingTextures);
 
 		std::vector<std::shared_ptr<Mesh>> meshes(scene->mNumMeshes);
 		const size_t previousCount = outMeshes.size();
-		ProcessNode(*scene->mRootNode, *scene, FileUtils::GetFileNameWithoutExtension(path), glm::mat4(1.0f), meshes, textures, outMeshes);
+		ProcessNode(*scene->mRootNode, *scene, path, glm::mat4(1.0f), meshes, textures, outMeshes);
+
+		std::vector<ImportedMesh> newMeshes(outMeshes.begin() + previousCount, outMeshes.end());
+		Library::SaveModel(path, newMeshes, missingTextures);
 
 		BB_LOG("Model '%s' imported: %u meshes, %u materials",
 			FileUtils::GetFileName(path).c_str(), scene->mNumMeshes, scene->mNumMaterials);
