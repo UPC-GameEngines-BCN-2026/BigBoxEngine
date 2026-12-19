@@ -1,5 +1,6 @@
 #pragma once
 
+#include <filesystem>
 #include <string>
 
 namespace BigBox
@@ -7,6 +8,10 @@ namespace BigBox
 
     namespace FileUtils
     {
+        // Folder that contains Assets/ and Library/, resolved at runtime:
+        // exe folder -> current directory -> source folder (dev builds only).
+        const std::filesystem::path& GetProjectRoot();
+
         bool LoadTextFile(const char* path, std::string& outText);
 
         bool FileExists(const std::string& path);

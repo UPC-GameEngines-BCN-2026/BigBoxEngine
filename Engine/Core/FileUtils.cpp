@@ -8,6 +8,36 @@
 namespace BigBox
 {
 
+    const std::filesystem::path& FileUtils::GetProjectRoot()
+    {
+        static const std::filesystem::path root = []()
+        {
+            std::error_code error;
+
+            // 1) Folder where the executable lives (works when shipped in a zip)
+            if (const char* base = SDL_GetBasePath())
+            {
+                std::filesystem::path exeDir = std::filesystem::u8path(base);
+                if (std::filesystem::is_directory(exeDir / "Assets", error))
+                    return exeDir;
+            }
+
+            // 2) Current working directory
+            std::filesystem::path cwd = std::filesystem::current_path(error);
+            if (!error && std::filesystem::is_directory(cwd / "Assets", error))
+                return cwd;
+
+#ifdef BIGBOX_PROJECT_ROOT
+            // 3) Source folder, only useful when running from the build tree
+            std::filesystem::path source = std::filesystem::u8path(BIGBOX_PROJECT_ROOT);
+            if (std::filesystem::is_directory(source / "Assets", error))
+                return source;
+#endif
+            return cwd.empty() ? std::filesystem::path(".") : cwd;
+        }();
+        return root;
+    }
+
     bool FileUtils::LoadTextFile(const char* path, std::string& outText)
     {
         size_t size = 0;

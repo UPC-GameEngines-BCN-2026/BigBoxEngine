@@ -6,6 +6,8 @@
 #include <functional>
 #include <utility>
 
+#include "Core/FileUtils.h"
+
 namespace BigBoxEditor
 {
 	AssetsWindow::AssetsWindow(std::function<void(const std::string&,
@@ -13,7 +15,7 @@ namespace BigBoxEditor
 		: EditorWindow("Assets"),
 		m_onImportModel(std::move(onImportModel))
 	{
-		m_assetsPath = std::filesystem::path(BIGBOX_PROJECT_ROOT) / "Assets";
+		m_assetsPath = BigBox::FileUtils::GetProjectRoot() / "Assets";
 		m_currentPath = m_assetsPath;
 	}
 

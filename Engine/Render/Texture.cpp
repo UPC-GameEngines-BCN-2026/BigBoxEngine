@@ -16,10 +16,6 @@
 #include "Core/FileUtils.h"
 #include "Core/Log.h"
 
-#ifndef BIGBOX_PROJECT_ROOT
-#define BIGBOX_PROJECT_ROOT "."
-#endif
-
 namespace BigBox
 {
 
@@ -158,7 +154,7 @@ namespace BigBox
 			std::filesystem::absolute(path);
 
 		std::filesystem::path assetsPath =
-			std::filesystem::path(BIGBOX_PROJECT_ROOT) / "Assets";
+			BigBox::FileUtils::GetProjectRoot() / "Assets";
 
 		std::filesystem::path relativePath =
 			sourcePath.lexically_relative(assetsPath);
@@ -167,7 +163,7 @@ namespace BigBox
 			return false;
 
 		std::filesystem::path libraryPath =
-			std::filesystem::path(BIGBOX_PROJECT_ROOT)
+			BigBox::FileUtils::GetProjectRoot()
 			/ "Library" / relativePath;
 
 		libraryPath.replace_extension(".png");
@@ -256,7 +252,7 @@ namespace BigBox
 	bool Texture::GenerateLibrary()
 	{
 		std::filesystem::path assetsPath =
-			std::filesystem::path(BIGBOX_PROJECT_ROOT) / "Assets";
+			BigBox::FileUtils::GetProjectRoot() / "Assets";
 
 		if (!std::filesystem::exists(assetsPath))
 		{
@@ -328,7 +324,7 @@ namespace BigBox
 			std::filesystem::absolute(path);
 
 		std::filesystem::path assetsPath =
-			std::filesystem::path(BIGBOX_PROJECT_ROOT) / "Assets";
+			BigBox::FileUtils::GetProjectRoot() / "Assets";
 
 		std::filesystem::path relativePath =
 			sourcePath.lexically_relative(assetsPath);
@@ -342,7 +338,7 @@ namespace BigBox
 			if (ImportToLibrary(path, settings))
 			{
 				std::filesystem::path libraryPath =
-					std::filesystem::path(BIGBOX_PROJECT_ROOT)
+					BigBox::FileUtils::GetProjectRoot()
 					/ "Library" / relativePath;
 
 				libraryPath.replace_extension(".png");
