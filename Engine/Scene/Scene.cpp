@@ -1,48 +1,42 @@
 #include <algorithm>
 #include <string>
 #include <cfloat>
-#include <map>
 
 #include "Scene/Scene.h"
 
 #include <glad/glad.h>
 #include <glm/glm.hpp>
-#include <glm/gtc/matrix_transform.hpp>
 #include <SDL3/SDL.h>
+#include <filesystem>
 
 #include "Scene/GameObject.h"
-#include "Primitives/Primitives.h"
+#include "Primitives/Cube.h"
+#include "Primitives/Sphere.h"
+#include "Primitives/Pyramid.h"
+#include "Primitives/Cylinder.h"
 #include "Core/Log.h"
 #include "Core/FileUtils.h"
-#include "Core/JsonUtils.h"
-#include "Core/UUID.h"
 #include "Render/Mesh.h"
 #include "Render/Texture.h"
-#include "Resources/Library.h"
 #include "Resources/ModelImporter.h"
 #include "Shaders/Shader.h"
-#include "Render/DebugDraw.h"
-#include "Math/Geometry.h"
 
-
+#ifndef BIGBOX_PROJECT_ROOT
+#define BIGBOX_PROJECT_ROOT "."
+#endif
 
 namespace BigBox
 {
 
-	static const char* MESH_VERTEX_SHADER_PATH   = "Assets/Shaders/mesh.vert";
-	static const char* MESH_FRAGMENT_SHADER_PATH = "Assets/Shaders/mesh.frag";
-	static const char* LINE_VERTEX_SHADER_PATH   = "Assets/Shaders/basic.vert";
-	static const char* LINE_FRAGMENT_SHADER_PATH = "Assets/Shaders/basic.frag";
+	static const char* MESH_VERTEX_SHADER_PATH   = "Data/Shaders/mesh.vert";
+	static const char* MESH_FRAGMENT_SHADER_PATH = "Data/Shaders/mesh.frag";
+	static const char* LINE_VERTEX_SHADER_PATH   = "Data/Shaders/basic.vert";
+	static const char* LINE_FRAGMENT_SHADER_PATH = "Data/Shaders/basic.frag";
 
 	static const glm::vec3 FACE_NORMALS_COLOR(0.13f, 0.75f, 0.75f);
 	static const glm::vec3 VERTEX_NORMALS_COLOR(0.6f, 0.9f, 0.65f);
 	static const glm::vec3 NORMAL_POINTS_COLOR(1.0f, 0.55f, 0.0f);
 	static const float NORMAL_POINT_SIZE = 4.0f;
-
-	static const glm::vec3 AABB_VISIBLE_COLOR(0.2f, 0.9f, 0.2f);
-	static const glm::vec3 AABB_CULLED_COLOR(0.9f, 0.2f, 0.2f);
-	static const glm::vec3 FRUSTUM_COLOR(1.0f, 1.0f, 0.2f);
-	static const glm::vec3 OCTREE_COLOR(0.3f, 0.5f, 1.0f);
 
 	Scene::Scene()
 		: m_camera(800, 600)
@@ -50,8 +44,6 @@ namespace BigBox
 		m_meshShader = std::make_unique<Shader>(MESH_VERTEX_SHADER_PATH, MESH_FRAGMENT_SHADER_PATH);
 		m_lineShader = std::make_unique<Shader>(LINE_VERTEX_SHADER_PATH, LINE_FRAGMENT_SHADER_PATH);
 		m_checkersTexture = Texture::CreateCheckers();
-		m_debugDraw = std::make_unique<DebugDraw>();
-		CreateCamera();
 	}
 
 	Scene::~Scene() = default;
@@ -61,7 +53,8 @@ namespace BigBox
 		m_camera.SetSize(width, height);
 	}
 
-	void Scene::Render(int width, int height) {
+	void Scene::Render(int width, int height)
+	{
 		glViewport(0, 0, width, height);
 
 		glEnable(GL_DEPTH_TEST);
@@ -73,123 +66,61 @@ namespace BigBox
 		glm::mat4 view = m_camera.GetViewMatrix();
 		glm::mat4 projection = m_camera.GetProjectionMatrix();
 
-		RebuildOctree();
-
-		// Which frustum culls the scene view: the game camera's, or the scene camera's own
-		GameObject* gameCamera = GetGameCamera();
-		Frustum cullFrustum(projection * view);
-		if (m_debug.cullWithGameCamera && gameCamera != nullptr)
-			cullFrustum = gameCamera->GetCameraComponent()->GetFrustum(*gameCamera);
-
-		std::vector<GameObject*> visible;
-		CollectVisible(m_debug.frustumCulling ? &cullFrustum : nullptr, visible);
-		for (GameObject* gameObject : visible)
-			DrawGameObject(*gameObject, view, projection);
-		m_drawnCount = static_cast<int>(visible.size());
-
-		// Debug drawing (scene view only)
-		if (m_debug.drawBoundingBoxes)
+		for (std::unique_ptr<GameObject>& gameObject : m_gameObjects)
 		{
-			for (const std::unique_ptr<GameObject>& gameObject : m_gameObjects)
-			{
-				AABB box;
-				if (!gameObject->GetWorldAABB(box))
-					continue;
-				const bool inside = !m_debug.frustumCulling || cullFrustum.Intersects(box);
-				m_debugDraw->AddAABB(box, inside ? AABB_VISIBLE_COLOR : AABB_CULLED_COLOR);
+			if (gameObject->GetPrimitive() != nullptr)
+				gameObject->Draw(view, projection);
+			else if (gameObject->GetMeshComponent().mesh != nullptr)
+				DrawMesh(*gameObject, view, projection);
+		}
+	}
+
+	static bool RayIntersectsAabb(const glm::vec3& rayOrigin, const glm::vec3& rayDirection, const glm::vec3& aabbMin, const glm::vec3& aabbMax, float& outDistance) {
+		
+		float tMin = 0.0;
+		float tMax = FLT_MAX;
+
+		for (int i = 0; i < 3; ++i) {
+			if (std::abs(rayDirection[i]) < 1e-8) {
+				if (rayOrigin[i] < aabbMin[i] || rayOrigin[i] > aabbMax[i])
+					return false;
+				continue;
+			}
+			else {
+				float t1 = (aabbMin[i] - rayOrigin[i]) / rayDirection[i];
+				float t2 = (aabbMax[i] - rayOrigin[i]) / rayDirection[i];
+				if (t1 > t2) std::swap(t1, t2);
+				tMin = std::max(tMin, t1);
+				tMax = std::min(tMax, t2);
+				if (tMin > tMax)
+					return false;
 			}
 		}
-		if (m_debug.drawOctree)
-			m_octree.AddDebugLines(*m_debugDraw, OCTREE_COLOR);
-		if (m_debug.drawGameCameraFrustum && gameCamera != nullptr)
-			m_debugDraw->AddFrustum(gameCamera->GetCameraComponent()->GetFrustum(*gameCamera), FRUSTUM_COLOR);
 
-		m_debugDraw->Flush(*m_lineShader, view, projection);
+		outDistance = tMin;
+		return true;
 	}
 
-	void Scene::DrawGameObject(GameObject& gameObject, const glm::mat4& view, const glm::mat4& projection) {
-		if (gameObject.GetPrimitive() != nullptr)
-			gameObject.Draw(view, projection);
-		else if (gameObject.GetMeshComponent().mesh != nullptr)
-			DrawMesh(gameObject, view, projection);
-	}
-
-	void Scene::CollectVisible(const Frustum* cullFrustum, std::vector<GameObject*>& out) {
-		if (cullFrustum != nullptr && m_debug.useOctree)
-		{
-			m_octree.CollectIntersecting(*cullFrustum, out);
-			return;
-		}
-
-		for (const std::unique_ptr<GameObject>& gameObject : m_gameObjects)
-		{
-			AABB box;
-			if (!gameObject->GetWorldAABB(box))
-				continue; // nothing to draw
-			if (cullFrustum == nullptr || cullFrustum->Intersects(box))
-				out.push_back(gameObject.get());
-		}
-	}
-
-	void Scene::RebuildOctree() {
-		if (m_debug.useOctree)
-			m_octree.Build(m_gameObjects);
-		else
-			m_octree.Clear();
-	}
-
-	void Scene::RenderGame(int width, int height) {
-		glViewport(0, 0, width, height);
-		glEnable(GL_DEPTH_TEST);
-		glClearColor(0.1f, 0.1f, 0.12f, 1.0f);
-		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-		GameObject* cameraObject = GetGameCamera();
-		if (cameraObject == nullptr)
-			return;
-
-		CameraComponent& camera = *cameraObject->GetCameraComponent();
-		camera.aspect = static_cast<float>(width) / static_cast<float>(height);
-		const glm::mat4 view = camera.GetViewMatrix(*cameraObject);
-		const glm::mat4 projection = camera.GetProjectionMatrix();
-
-		RebuildOctree();
-
-		const Frustum frustum(projection * view);
-		std::vector<GameObject*> visible;
-		CollectVisible(m_debug.frustumCulling ? &frustum : nullptr, visible);
-		for (GameObject* gameObject : visible)
-			DrawGameObject(*gameObject, view, projection);
-	}
-
-	GameObject* Scene::Raycast(const glm::vec3& origin, const glm::vec3& direction) const
-	{
-		// Broad phase: the octree gives the candidates whose world AABB the ray hits
-		std::vector<GameObject*> candidates;
-		if (!m_octree.IsEmpty())
-			m_octree.CollectIntersecting(origin, direction, candidates);
-		else
-			for (const std::unique_ptr<GameObject>& gameObject : m_gameObjects)
-				candidates.push_back(gameObject.get());
-
-		// Narrow phase: exact test in each object's local space (same as the old raycast)
+	GameObject* Scene::Raycast(const glm::vec3& origin, const glm::vec3& direction) const {
+		
 		GameObject* closestObject = nullptr;
 		float closestDistance = FLT_MAX;
-		for (GameObject* gameObject : candidates)
-		{
+
+		for (const std::unique_ptr<GameObject>& gameObject : m_gameObjects) {
 			glm::vec3 aabbMin, aabbMax;
 			if (!gameObject->GetLocalBounds(aabbMin, aabbMax))
 				continue;
 
-			const glm::mat4 toLocal = glm::inverse(gameObject->GetWorldMatrix());
-			const glm::vec3 localOrigin = glm::vec3(toLocal * glm::vec4(origin, 1.0f));
-			const glm::vec3 localDirection = glm::vec3(toLocal * glm::vec4(direction, 0.0f));
+			const glm::mat4 toLocal			= inverse(gameObject->GetWorldMatrix());
+			const glm::vec3 localOrigin		= glm::vec3(toLocal * glm::vec4(origin, 1.0f));
+			const glm::vec3 localDirection	= glm::vec3(toLocal * glm::vec4(direction, 0.0f));
 
 			float distance;
-			if (RayIntersectsAABB(localOrigin, localDirection, AABB(aabbMin, aabbMax), distance) && distance < closestDistance)
-			{
-				closestDistance = distance;
-				closestObject = gameObject;
+			if (RayIntersectsAabb(localOrigin, localDirection, aabbMin, aabbMax, distance) && distance < closestDistance) {
+				if (distance < closestDistance) {
+					closestDistance = distance;
+					closestObject = gameObject.get();
+				}
 			}
 		}
 		return closestObject;
@@ -251,54 +182,93 @@ namespace BigBox
 		}
 	}
 
-	GameObject* Scene::LoadModel(const std::string& path, bool useNodeTransforms, const ModelImportSettings& settings)
+	GameObject* Scene::LoadModel(const std::string& path)
 	{
-		const std::string source = FileUtils::MakeRelative(path);
-		std::vector<ImportedMesh> importedMeshes;
-		if (!Library::LoadModel(source, importedMeshes))
+		ModelImportSettings settings =
+			ModelImporter::LoadImportSettings(path);
+
+		return LoadModel(path, settings);
+	}
+
+	GameObject* Scene::LoadModel(
+		const std::string& path,
+		const ModelImportSettings& settings) 
+	{
+		// Generate the model copy inside Library
+		std::filesystem::path sourcePath =
+			std::filesystem::absolute(path);
+
+		std::filesystem::path assetsPath =
+			std::filesystem::path(BIGBOX_PROJECT_ROOT) / "Assets";
+
+		std::filesystem::path relativePath =
+			sourcePath.lexically_relative(assetsPath);
+
+		std::filesystem::path importPath = sourcePath;
+
+		// Only copy models located inside Assets
+		if (!relativePath.empty() && *relativePath.begin() != "..")
 		{
-			if (!ModelImporter::Import(source, importedMeshes))
-				return nullptr;
+			std::filesystem::path libraryPath =
+				std::filesystem::path(BIGBOX_PROJECT_ROOT)
+				/ "Library" / relativePath;
+
+			std::error_code error;
+
+			std::filesystem::create_directories(
+				libraryPath.parent_path(), error);
+
+			if (!error)
+			{
+				std::filesystem::copy_file(
+					sourcePath,
+					libraryPath,
+					std::filesystem::copy_options::overwrite_existing,
+					error);
+			}
+
+			if (!error)
+			{
+				std::filesystem::path metaPath = path + ".meta";
+
+				if (std::filesystem::exists(metaPath))
+				{
+					std::filesystem::copy_file(
+						metaPath,
+						libraryPath.string() + ".meta",
+						std::filesystem::copy_options::overwrite_existing,
+						error);
+				}
+			}
+
+			if (error)
+			{
+				BB_ERROR("Could not generate Library model: %s",
+					error.message().c_str());
+			}
+			else if (settings.useLibrary)
+			{
+				importPath = libraryPath;
+			}
 		}
 
-		// Import settings (global scale, Z Up -> Y Up) applied on top of the node transform
-		glm::mat4 importMatrix = glm::scale(glm::mat4(1.0f), glm::vec3(settings.globalScale));
-		if (settings.axis == 1)
-			importMatrix = glm::rotate(importMatrix, glm::radians(-90.0f), glm::vec3(1.0f, 0.0f, 0.0f));
-		const bool hasImportMatrix = settings.globalScale != 1.0f || settings.axis == 1;
+		std::vector<ImportedMesh> importedMeshes;
+
+		if (!ModelImporter::Import(importPath.string(), importedMeshes, settings))
+			return nullptr;
 
 		GameObject* first = nullptr;
-		std::vector<GameObject*> created(importedMeshes.size(), nullptr);
 		for (int i = 0; i < importedMeshes.size(); i++)
 		{
-			const ImportedMesh& node = importedMeshes[i];
-			if (node.mesh != nullptr)
-				m_gameObjects.push_back(std::make_unique<GameObject>(node.name, node.mesh));
-			else
-				m_gameObjects.push_back(std::make_unique<GameObject>(node.name)); // empty group node
-			GameObject* go = m_gameObjects.back().get();
-			created[i] = go;
+			m_gameObjects.push_back(std::make_unique<GameObject>(importedMeshes[i].name, importedMeshes[i].mesh));
+			GameObject* gameObject = m_gameObjects.back().get();
+			gameObject->GetMaterial().albedo = importedMeshes[i].texture;
 
-			if (node.mesh != nullptr)
-			{
-				go->GetMeshComponent().path = node.meshPath;
-				go->GetMeshComponent().source = source;
-				go->GetMaterial().albedo = node.texture;
-			}
-
-			if (node.parent < 0)
-			{
-				// root: import settings (+ the node's own matrix if useNodeTransforms)
-				glm::mat4 rootMatrix = useNodeTransforms ? importMatrix * node.transform : importMatrix;
-				go->GetTransform().SetTransformMatrix(rootMatrix);
-			}
-			else
-			{
-				go->GetTransform().SetTransformMatrix(node.transform); // local transform
-				go->SetParent(created[node.parent], false); // false: transform is already local
-			}
+			if (i == 0)
+				first = gameObject;
 		}
-		return created.empty() ? nullptr : created[0];
+		BB_LOG("Model '%s' loaded with %d meshes", FileUtils::GetFileName(path).c_str(), static_cast<int>(importedMeshes.size()));
+		return first;
 	}
 
 	bool Scene::ApplyTexture(GameObject& gameObject, const std::string& path)
@@ -309,9 +279,12 @@ namespace BigBox
 			return false;
 		}
 
-		std::shared_ptr<Texture> texture = Library::LoadTexture(FileUtils::MakeRelative(path));
-		if (texture == nullptr)
-			return false;
+		TextureImportSettings settings = Texture::LoadImportSettings(path);
+
+		std::shared_ptr<Texture> texture =
+			Texture::LoadFromFile(path, settings);	
+
+		if (texture == nullptr) return false;
 
 		gameObject.GetMaterial().albedo = std::move(texture);
 		gameObject.GetMaterial().useCheckers = false;
@@ -319,27 +292,26 @@ namespace BigBox
 		return true;
 	}
 
-	GameObject* Scene::CreateCamera() {
-		m_gameObjects.push_back(std::make_unique<GameObject>("Camera"));
-		GameObject* camera = m_gameObjects.back().get();
-		camera->AddCameraComponent();
-		camera->GetTransform().position = glm::vec3(0.0f, 1.0f, 8.0f); // looks down -Z, towards the origin
-		BB_LOG("Camera created");
-		return camera;
-	}
-
-	GameObject* Scene::GetGameCamera() const {
-		for (const std::unique_ptr<GameObject>& gameObject : m_gameObjects)
-			if (gameObject->GetCameraComponent() != nullptr)
-				return gameObject.get();
-		return nullptr;
-	}
-
 	GameObject* Scene::CreateGameObject(PrimitiveType type)
 	{
-		std::unique_ptr<Primitive> primitive = CreatePrimitive(type);
-		if (primitive == nullptr)
+		std::unique_ptr<Primitive> primitive;
+		switch (type)
+		{
+		case PrimitiveType::Cube:
+			primitive = std::make_unique<Cube>();
+			break;
+		case PrimitiveType::Sphere:
+			primitive = std::make_unique<Sphere>();
+			break;
+		case PrimitiveType::Cylinder:
+			primitive = std::make_unique<Cylinder>();
+			break;
+		case PrimitiveType::Pyramid:
+			primitive = std::make_unique<Pyramid>();
+			break;
+		default:
 			return nullptr;
+		}
 
 		int& count = m_createdCount[static_cast<int>(type)];
 		std::string name = PrimitiveTypeToName(type);
@@ -349,36 +321,13 @@ namespace BigBox
 
 		m_gameObjects.push_back(std::make_unique<GameObject>(std::move(name), std::move(primitive)));
 		GameObject* created = m_gameObjects.back().get();
-		created->SetPrimitiveType(type);
 		const glm::vec3& pos = created->GetTransform().position;
 		BB_LOG("%s created at (%.2f, %.2f, %.2f)", created->GetName().c_str(), pos.x, pos.y, pos.z);
 		return created;
 	}
-	
-	GameObject* Scene::CreateEmpty(GameObject* parent) {
-		std::string name = "GameObject";
-		if (m_emptyCount > 0)
-			name += " " + std::to_string(m_emptyCount);
-		++m_emptyCount;
-
-		m_gameObjects.push_back(std::make_unique<GameObject>(std::move(name)));
-		GameObject* created = m_gameObjects.back().get();
-
-		if (parent != nullptr)
-		{
-			// keepWorldTransform = false: local transform stays at identity, so the child sits at its parent's origin
-			created->SetParent(parent, false);
-			BB_LOG("%s created as a child of %s", created->GetName().c_str(), parent->GetName().c_str());
-		}
-		else
-		{
-			BB_LOG("%s created", created->GetName().c_str());
-		}
-		return created;
-	}
 
 	void Scene::DestroyGameObject(GameObject* gameObject) {
-		m_octree.Clear();
+		
 		const std::vector<GameObject*> children = gameObject->GetChildren();
 		for (GameObject* child : children) {
 			DestroyGameObject(child);
@@ -400,94 +349,5 @@ namespace BigBox
 		}
 	}
 
-	void Scene::Clear()
-	{
-		m_octree.Clear();
-		m_gameObjects.clear();
-		for (int i = 0; i < static_cast<int>(PrimitiveType::Count); i++)
-			m_createdCount[i] = 0;
-		m_emptyCount = 0;
-	}
-
-	void Scene::SaveGameObject(const GameObject& gameObject, nlohmann::json& list) const
-	{
-		nlohmann::json j;
-		gameObject.Save(j);
-		list.push_back(j);
-
-		for (int i = 0; i < gameObject.GetChildren().size(); i++)
-			SaveGameObject(*gameObject.GetChildren()[i], list);
-	}
-
-	void Scene::Save(nlohmann::json& j) const
-	{
-		nlohmann::json camera;
-		m_camera.Save(camera);
-		j["Camera"] = camera;
-
-		nlohmann::json counts;
-		for (int i = 0; i < static_cast<int>(PrimitiveType::Count); i++)
-			counts[PrimitiveTypeToName(static_cast<PrimitiveType>(i))] = m_createdCount[i];
-		counts["Empty"] = m_emptyCount;
-		j["CreatedCount"] = counts;
-
-		nlohmann::json list = nlohmann::json::array();
-		for (int i = 0; i < m_gameObjects.size(); i++)
-		{
-			if (m_gameObjects[i]->GetParent() == nullptr)
-				SaveGameObject(*m_gameObjects[i], list);
-		}
-		j["Game Objects"] = list;
-	}
-
-	void Scene::Load(const nlohmann::json& j)
-	{
-		Clear();
-
-		auto camera = j.find("Camera");
-		if (camera != j.end())
-			m_camera.Load(*camera);
-
-		auto counts = j.find("CreatedCount");
-		if (counts != j.end())
-		{
-			for (int i = 0; i < static_cast<int>(PrimitiveType::Count); i++)
-				m_createdCount[i] = JsonUtils::GetInt(*counts, PrimitiveTypeToName(static_cast<PrimitiveType>(i)));
-			m_emptyCount = JsonUtils::GetInt(*counts, "Empty");
-		}
-
-		auto list = j.find("Game Objects");
-		if (list == j.end() || list->is_array() == false)
-			return;
-
-		std::map<unsigned int, GameObject*> objectsByUID;
-		std::vector<unsigned int> parents;
-
-		for (int i = 0; i < list->size(); i++)
-		{
-			m_gameObjects.push_back(std::make_unique<GameObject>("GameObject"));
-			GameObject* gameObject = m_gameObjects.back().get();
-			gameObject->Load((*list)[i]);
-
-			if (gameObject->GetUID() == 0 || objectsByUID.find(gameObject->GetUID()) != objectsByUID.end())
-			{
-				BB_WARN("'%s' has a repeated UID, a new one was generated", gameObject->GetName().c_str());
-				gameObject->SetUID(GenerateUUID());
-			}
-			objectsByUID[gameObject->GetUID()] = gameObject;
-			parents.push_back(JsonUtils::GetUInt((*list)[i], "ParentUID"));
-		}
-
-		for (int i = 0; i < parents.size(); i++)
-		{
-			if (parents[i] == 0)
-				continue;
-
-			if (objectsByUID.find(parents[i]) == objectsByUID.end())
-				BB_WARN("The parent of '%s' was not found", m_gameObjects[i]->GetName().c_str());
-			else
-				m_gameObjects[i]->SetParent(objectsByUID[parents[i]], false);
-		}
-	}
 
 } // namespace BigBox

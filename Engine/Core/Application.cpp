@@ -99,6 +99,7 @@ namespace BigBox
         Texture::InitLibrary();
         ModelImporter::InitLibrary();
         Texture::GenerateLibrary();
+        ModelImporter::GenerateLibrary();
 
         m_scene = std::make_unique<Scene>(); // needs GL loaded: it creates meshes and shaders
         if (m_scene->LoadModel(DEFAULT_MODEL_PATH, true) == nullptr)
