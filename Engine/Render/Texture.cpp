@@ -287,9 +287,9 @@ namespace BigBox
 			return false;
 		}
 
-		//Apply import settings
-		if (settings.flipX) iluFlipImage();
-		if (settings.flipY) iluMirror();
+		// Apply import settings
+		if (settings.flipX) iluMirror();
+		if (settings.flipY) iluFlipImage();
 
 		// Create Library directories
 		std::filesystem::create_directories(
@@ -628,9 +628,9 @@ namespace BigBox
 			return nullptr;
 		}
 
-		//Apply image flip
-		if (settings.flipX) iluFlipImage();
-		if (settings.flipY) iluMirror();
+		// Apply image flip
+		if (settings.flipX) iluMirror();
+		if (settings.flipY) iluFlipImage();
 
 		const int width  = ilGetInteger(IL_IMAGE_WIDTH);
 		const int height = ilGetInteger(IL_IMAGE_HEIGHT);
