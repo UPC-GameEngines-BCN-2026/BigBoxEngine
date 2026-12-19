@@ -17,6 +17,8 @@ namespace BigBoxEditor
             std::function<void(const std::string&,
                                const BigBox::ModelImportSettings&)> onImportModel);
 
+        bool ImportDroppedFile(const std::string& sourcePath);
+
     protected:
         void DrawContent() override;
 

@@ -66,7 +66,7 @@ namespace BigBoxEditor {
 	    AddWindow<HierarchyWindow>(*m_context.scene, m_selection);
 		AddWindow<InspectorWindow>(m_selection);
         AddWindow<ConsoleWindow>();
-        AddWindow<AssetsWindow>(
+        m_assetsWindow = AddWindow<AssetsWindow>(
             [this](const std::string& path, const BigBox::ModelImportSettings& settings)
             {
                 BigBox::GameObject* gameObject =
@@ -124,8 +124,12 @@ namespace BigBoxEditor {
     {
         ImGui_ImplSDL3_ProcessEvent(&event);
 
-        if (event.type == SDL_EVENT_DROP_FILE && event.drop.data != nullptr)
+        if (event.type == SDL_EVENT_DROP_FILE && event.drop.data != nullptr) {
+            if (m_assetsWindow != nullptr)
+                m_assetsWindow->ImportDroppedFile(event.drop.data);
+
             ImportFile(event.drop.data, ImportSource::DragAndDrop);
+        }
 
         for (auto& m_windows : m_windows)
         {
