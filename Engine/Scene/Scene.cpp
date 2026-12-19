@@ -7,6 +7,7 @@
 
 #include <glad/glad.h>
 #include <glm/glm.hpp>
+#include <glm/gtc/matrix_transform.hpp>
 #include <SDL3/SDL.h>
 
 #include "Scene/GameObject.h"
@@ -178,7 +179,7 @@ namespace BigBox
 		}
 	}
 
-	GameObject* Scene::LoadModel(const std::string& path, bool useNodeTransforms)
+	GameObject* Scene::LoadModel(const std::string& path, bool useNodeTransforms, const ModelImportSettings& settings)
 	{
 		const std::string source = FileUtils::MakeRelative(path);
 		std::vector<ImportedMesh> importedMeshes;
@@ -187,6 +188,12 @@ namespace BigBox
 			if (!ModelImporter::Import(source, importedMeshes))
 				return nullptr;
 		}
+
+		// Import settings (global scale, Z Up -> Y Up) applied on top of the node transform
+		glm::mat4 importMatrix = glm::scale(glm::mat4(1.0f), glm::vec3(settings.globalScale));
+		if (settings.axis == 1)
+			importMatrix = glm::rotate(importMatrix, glm::radians(-90.0f), glm::vec3(1.0f, 0.0f, 0.0f));
+		const bool hasImportMatrix = settings.globalScale != 1.0f || settings.axis == 1;
 
 		GameObject* first = nullptr;
 		for (int i = 0; i < importedMeshes.size(); i++)
@@ -197,7 +204,9 @@ namespace BigBox
 			gameObject->GetMeshComponent().source = source;
 			gameObject->GetMaterial().albedo = importedMeshes[i].texture;
 			if (useNodeTransforms)
-				gameObject->GetTransform().SetTransformMatrix(importedMeshes[i].transform);
+				gameObject->GetTransform().SetTransformMatrix(importMatrix * importedMeshes[i].transform);
+			else if (hasImportMatrix)
+				gameObject->GetTransform().SetTransformMatrix(importMatrix);
 
 			if (i == 0)
 				first = gameObject;

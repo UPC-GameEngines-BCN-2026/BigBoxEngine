@@ -336,6 +336,10 @@ namespace BigBox
 
 	std::shared_ptr<Texture> Library::LoadTexture(const std::string& source)
 	{
+		// Textures with a .meta file (Assets window import settings) skip the .tex cache
+		if (FileUtils::FileExists(source + ".meta"))
+			return Texture::LoadFromFile(source, Texture::LoadImportSettings(source));
+
 		std::string path = GetTexturePath(source);
 		std::shared_ptr<Texture> texture = ReadTexture(path, source);
 		if (texture != nullptr)

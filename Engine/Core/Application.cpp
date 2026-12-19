@@ -10,6 +10,11 @@
 #include "Scene/Scene.h"
 #include "Core/Log.h"
 #include "Core/Simulation.h"
+#include <filesystem>
+
+#ifndef BIGBOX_PROJECT_ROOT
+#define BIGBOX_PROJECT_ROOT "."
+#endif
 
 namespace BigBox
 {
@@ -23,6 +28,21 @@ namespace BigBox
 
     bool Application::Init(const char* title, int width, int height)
     {
+        std::error_code error;
+        std::filesystem::path libraryPath =
+            std::filesystem::path(BIGBOX_PROJECT_ROOT) / "Library";
+
+        std::filesystem::create_directories(libraryPath, error);
+
+        if (error)
+        {
+            BB_ERROR("Could not create Library folder: %s",
+                error.message().c_str());
+            return false;
+        }
+
+        BB_LOG("Library folder ready: %s", libraryPath.string().c_str());
+
         if (!SDL_Init(SDL_INIT_VIDEO))
         {
             BB_ERROR("SDL_Init error: %s", SDL_GetError());
@@ -78,6 +98,7 @@ namespace BigBox
 
         Texture::InitLibrary();
         ModelImporter::InitLibrary();
+        Texture::GenerateLibrary();
 
         m_scene = std::make_unique<Scene>(); // needs GL loaded: it creates meshes and shaders
         if (m_scene->LoadModel(DEFAULT_MODEL_PATH, true) == nullptr)

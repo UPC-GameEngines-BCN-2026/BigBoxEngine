@@ -22,6 +22,15 @@ namespace BigBox
 		glm::mat4 transform = glm::mat4(1.0f);
 	};
 
+	struct ModelImportSettings
+	{
+		float globalScale = 1.0f;
+		int axis = 0; //0: Y Up, 1: Z Up
+		bool ignoreCameras = false;
+		bool ignoreLights = false;
+		bool useLibrary = false;
+	};
+
 	namespace ModelImporter
 	{
 		void InitLibrary();

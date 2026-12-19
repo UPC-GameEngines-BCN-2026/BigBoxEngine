@@ -6,7 +6,7 @@ file(GLOB_RECURSE EDITOR_CODE CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/*.h")
 
-add_executable(Editor ${EDITOR_CODE} "Selection.h" "Windows/HierarchyWindow.h" "Windows/HierarchyWindow.cpp" "Windows/InspectorWindow.h" "Windows/InspectorWindow.cpp" "Windows/ConsoleWindow.h" "Windows/ConsoleWindow.cpp")
+add_executable(Editor ${EDITOR_CODE} "Selection.h" "Windows/HierarchyWindow.h" "Windows/HierarchyWindow.cpp" "Windows/InspectorWindow.h" "Windows/InspectorWindow.cpp" "Windows/ConsoleWindow.h" "Windows/ConsoleWindow.cpp" "Windows/AssetsWindow.h" "Windows/AssetsWindow.cpp")
 set_target_properties(Editor PROPERTIES OUTPUT_NAME "BigBoxEngine")
 
 # root folder, so editor headers are included as "Editor/Windows/..."

@@ -15,6 +15,7 @@
 #include "Editor/Windows/HierarchyWindow.h"
 #include "Editor/Windows/InspectorWindow.h"
 #include "Editor/Windows/ConsoleWindow.h"
+#include "Editor/Windows/AssetsWindow.h"
 
 //engine includes
 #include "Core/FileUtils.h"
@@ -83,6 +84,18 @@ namespace BigBoxEditor {
 	    AddWindow<HierarchyWindow>(*m_context.scene, m_selection);
 		AddWindow<InspectorWindow>(m_selection);
         AddWindow<ConsoleWindow>();
+        AddWindow<AssetsWindow>(
+            [this](const std::string& path, const BigBox::ModelImportSettings& settings)
+            {
+                BigBox::GameObject* gameObject =
+                    m_context.scene->LoadModel(path, false, settings);
+
+                if (gameObject != nullptr)
+                    m_selection.gameObject = gameObject;
+                else
+                    BB_ERROR("Failed to load model '%s'",
+                        BigBox::FileUtils::GetFileName(path).c_str());
+            });
         m_aboutWindow = AddWindow<AboutWindow>(m_engineInfo);
 
         //AddWindow<DemoWindow>();
@@ -498,6 +511,7 @@ namespace BigBoxEditor {
 		ImGui::DockBuilderDockWindow("Inspector", rightId);
 		ImGui::DockBuilderDockWindow("Configuration", rightId); //opens to the right of inspector
         ImGui::DockBuilderDockWindow("Console", bottomId);
+        ImGui::DockBuilderDockWindow("Assets", bottomId);
 
 		ImGui::DockBuilderFinish(dockspaceId);
 	}
