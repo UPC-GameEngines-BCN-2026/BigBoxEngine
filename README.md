@@ -196,9 +196,3 @@ On start, the engine creates the /Library folder and imports into it every textu
 Every file in /Library saves the date and size of its source file in /Assets. If the source changes, or a file in /Library is missing, it is generated again from /Assets and its .meta file.
 
 Meshes and textures use reference counting: a mesh or texture is only once in memory, no matter how many gameObjects use it, and it is freed when no gameObject uses it anymore.
-
-## Additional Comments
-
-    - The octree is rebuilt every frame, so gameObjects that move are always in the right node.
-    - While playing the simulation, nothing moves on its own yet (there are no scripts). Start / Stop saves and restores the scene, 
-    so the user can make changes while playing and see them undone when stopping.
