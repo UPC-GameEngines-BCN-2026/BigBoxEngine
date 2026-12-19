@@ -27,12 +27,11 @@
 #include "Scene/SceneSerializer.h"
 #include "Core/Simulation.h"
 #include "Core/Log.h"
-#include "Core/Application.h"
 
 namespace BigBoxEditor {
 
-    static const char* ENGINE_INFO_PATH = "Data/Config/engine.json";
-    static const char* HELP_MENU_PATH   = "Data/Config/help_menu.json";
+    static const char* ENGINE_INFO_PATH = "Assets/Config/engine.json";
+    static const char* HELP_MENU_PATH   = "Assets/Config/help_menu.json";
     static const int   DUMMY_WINDOWS    = 3;
 
     static const char* SETTINGS_PATH    = "Settings/editor.json";
@@ -88,7 +87,7 @@ namespace BigBoxEditor {
 	    AddWindow<HierarchyWindow>(*m_context.scene, m_selection);
 		AddWindow<InspectorWindow>(m_selection);
         AddWindow<ConsoleWindow>();
-        m_assetsWindow = AddWindow<AssetsWindow>(
+        AddWindow<AssetsWindow>(
             [this](const std::string& path, const BigBox::ModelImportSettings& settings)
             {
                 BigBox::GameObject* gameObject =
@@ -146,12 +145,8 @@ namespace BigBoxEditor {
     {
         ImGui_ImplSDL3_ProcessEvent(&event);
 
-        if (event.type == SDL_EVENT_DROP_FILE && event.drop.data != nullptr) {
-            if (m_assetsWindow != nullptr)
-                m_assetsWindow->ImportDroppedFile(event.drop.data);
-
+        if (event.type == SDL_EVENT_DROP_FILE && event.drop.data != nullptr)
             ImportFile(event.drop.data, ImportSource::DragAndDrop);
-        }
 
         for (auto& m_windows : m_windows)
         {

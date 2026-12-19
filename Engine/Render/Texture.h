@@ -53,8 +53,6 @@ namespace BigBox
 
 		static std::shared_ptr<Texture> LoadFromPixels(const std::string& name, int width, int height, const unsigned char* rgbaPixels);
 
-		static std::shared_ptr<Texture> LoadFromPixels(const std::string& name, int width, int height, const unsigned char* rgbaPixels);
-
 		static std::shared_ptr<Texture> CreateCheckers();
 
 		~Texture();

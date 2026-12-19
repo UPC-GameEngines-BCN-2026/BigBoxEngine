@@ -19,7 +19,6 @@ namespace BigBoxEditor
 {
 
     class AboutWindow;
-    class AssetsWindow;
 
     // from Assets/Config/help_menu.json
     struct HelpMenuItem
@@ -109,7 +108,6 @@ namespace BigBoxEditor
         AboutWindow* m_aboutWindow = nullptr;
         bool m_wantsToQuit = false;
 		bool m_dockLayoutBuilt = false;
-        AssetsWindow* m_assetsWindow = nullptr;
     };
 
 } // namespace BigBoxEditor

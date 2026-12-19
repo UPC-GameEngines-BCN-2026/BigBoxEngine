@@ -19,8 +19,6 @@ namespace BigBoxEditor
         AssetsWindow(const BigBox::EngineContext& context, const BigBox::EngineInfo& info);
 
 
-        bool ImportDroppedFile(const std::string& sourcePath);
-
     protected:
         void DrawContent() override;
 
