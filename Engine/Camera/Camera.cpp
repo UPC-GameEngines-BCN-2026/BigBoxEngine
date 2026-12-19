@@ -16,7 +16,7 @@ namespace BigBox
         m_height(height),
         m_fov(45.0f),
         m_nearPlane(0.1f),
-        m_farPlane(100.0f)
+        m_farPlane(1000.0f)
     {
 
 	    glm::vec3 direction = glm::normalize(m_target - m_position);
