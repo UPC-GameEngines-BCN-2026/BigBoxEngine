@@ -207,15 +207,72 @@ namespace BigBox
 		}
 
 		//Load the original image
-		ILuint image = 0; 
+		// Clear previous DevIL errors
+		while (ilGetError() != IL_NO_ERROR) {}
+
+		ILuint image = 0;
 		ilGenImages(1, &image);
+
+		ILenum devilError = ilGetError();
+
+		if (devilError != IL_NO_ERROR)
+		{
+			BB_ERROR("DevIL ilGenImages error: %s",
+				iluErrorString(devilError));
+			return false;
+		}
+
 		ilBindImage(image);
+
+		devilError = ilGetError();
+
+		if (devilError != IL_NO_ERROR)
+		{
+			BB_ERROR("DevIL ilBindImage error: %s",
+				iluErrorString(devilError));
+			ilDeleteImages(1, &image);
+			return false;
+		}
 
 		if (!ilLoadImage(path.c_str()))
 		{
-			BB_ERROR("Could not load image: %s", path.c_str());
-			ilDeleteImages(1, &image);
-			return false;
+			size_t fileSize = 0;
+
+			void* fileData = SDL_LoadFile(path.c_str(), &fileSize);
+
+			if (fileData == nullptr)
+			{
+				BB_ERROR("Could not read texture file: %s", path.c_str());
+				ilDeleteImages(1, &image);
+				return false;
+			}
+
+			std::string extension = sourcePath.extension().string();
+
+			if (!extension.empty() && extension[0] == '.')
+				extension.erase(0, 1);
+
+			std::transform(
+				extension.begin(),
+				extension.end(),
+				extension.begin(),
+				[](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+
+			ILenum imageType = ToDevILType(extension);
+
+			if (!ilLoadL(imageType, fileData, static_cast<ILuint>(fileSize)))
+			{
+				ILenum devilError = ilGetError();
+
+				BB_ERROR("DevIL could not decode texture: %s (0x%04X)",
+					iluErrorString(devilError), devilError);
+
+				SDL_free(fileData);
+				ilDeleteImages(1, &image);
+				return false;
+			}
+
+			SDL_free(fileData);
 		}
 
 		if (!ilConvertImage(IL_RGBA, IL_UNSIGNED_BYTE))

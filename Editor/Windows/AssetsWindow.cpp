@@ -1,4 +1,5 @@
 #include "AssetsWindow.h"
+#include "Render/Texture.h"
 
 #include <imgui.h>
 #include <fstream>
@@ -15,6 +16,94 @@ namespace BigBoxEditor
 	{
 		m_assetsPath = std::filesystem::path(BIGBOX_PROJECT_ROOT) / "Assets";
 		m_currentPath = m_assetsPath;
+	}
+
+	bool AssetsWindow::ImportDroppedFile(const std::string& sourcePath)
+	{
+		std::filesystem::path source = sourcePath;
+		std::filesystem::path destination = m_currentPath / source.filename();
+
+		// Avoid importing a file over an existing one
+		if (!std::filesystem::exists(source) ||
+			std::filesystem::exists(destination))
+		{
+			BB_WARN("File could not be imported: %s", sourcePath.c_str());
+			return false;
+		}
+
+		std::error_code error;
+
+		std::filesystem::copy_file(
+			source,
+			destination,
+			std::filesystem::copy_options::none,
+			error);
+
+		if (error)
+		{
+			BB_ERROR("Failed to copy asset: %s", error.message().c_str());
+			return false;
+		}
+
+		// Create default import settings
+		nlohmann::json meta;
+
+		std::string extension = destination.extension().string();
+
+		if (extension == ".png" || extension == ".jpg" ||
+			extension == ".jpeg" || extension == ".tga")
+		{
+			meta["minFilter"] = 5;
+			meta["magFilter"] = 1;
+			meta["wrapMode"] = 0;
+			meta["flipX"] = false;
+			meta["flipY"] = false;
+			meta["useLibrary"] = true;
+		}
+		else if (extension == ".fbx" || extension == ".obj" ||
+			extension == ".gltf" || extension == ".glb")
+		{
+			meta["globalScale"] = 1.0f;
+			meta["axis"] = 0;
+			meta["ignoreCameras"] = false;
+			meta["ignoreLights"] = false;
+			meta["useLibrary"] = false;
+		}
+
+		std::ofstream metaFile(destination.string() + ".meta");
+
+		if (!metaFile.is_open())
+		{
+			std::filesystem::remove(destination, error);
+			BB_ERROR("Could not create asset meta file");
+			return false;
+		}
+
+		metaFile << meta.dump(4);
+		metaFile.close();
+
+		// Generate the imported texture inside Library
+		if (extension == ".png" || extension == ".jpg" ||
+			extension == ".jpeg" || extension == ".tga" ||
+			extension == ".dds" || extension == ".bmp")
+		{
+			BigBox::TextureImportSettings settings =
+				BigBox::Texture::LoadImportSettings(destination.string());
+
+			/*if (!BigBox::Texture::ImportToLibrary(destination.string(), settings))
+			{
+				BB_ERROR("Could not generate texture in Library: %s",
+					destination.string().c_str());
+			}*/
+			bool imported = BigBox::Texture::ImportToLibrary(
+				destination.string(), settings);
+
+			BB_LOG("Texture Library import result: %s",
+				imported ? "SUCCESS" : "FAILED");
+		}
+
+		BB_LOG("Asset imported successfully: %s", destination.string().c_str());
+		return true;
 	}
 
 	void AssetsWindow::DrawContent()
