@@ -11,12 +11,22 @@
 namespace BigBox
 {
 
+	struct LoadedResource
+	{
+		std::string name;
+		std::string path;
+		long references = 0;
+	};
+
 	namespace Library
 	{
 		std::string GetModelPath(const std::string& source);
 		std::string GetMeshPath(const std::string& modelSource, const std::string& meshName, int meshIndex);
 		std::string GetTexturePath(const std::string& source);
 		std::string GetEmbeddedTexturePath(const std::string& modelSource, const std::string& name);
+
+		std::vector<LoadedResource> GetLoadedMeshes();
+		std::vector<LoadedResource> GetLoadedTextures();
 
 		bool SaveMesh(const std::string& path, const std::string& name, const std::vector<Vertex>& vertices, const std::vector<unsigned int>& indices,
 					  bool hasNormals, bool hasTexCoords, bool hasColors);

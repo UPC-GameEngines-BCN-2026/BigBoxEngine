@@ -378,6 +378,57 @@ namespace BigBox
 		return texture;
 	}
 
+	std::vector<LoadedResource> Library::GetLoadedMeshes()
+	{
+		std::vector<LoadedResource> result;
+		for (auto it = s_meshes.begin(); it != s_meshes.end();)
+		{
+			std::shared_ptr<Mesh> mesh = it->second.lock();
+			if (mesh == nullptr)            // nobody uses it anymore, it was freed
+			{
+				it = s_meshes.erase(it);
+				continue;
+			}
+			LoadedResource r;
+			r.name = mesh->GetName();
+			r.path = it->first;
+			r.references = mesh.use_count() - 1;   // -1: our own 'mesh' copy here
+			result.push_back(r);
+			++it;
+		}
+		return result;
+	}
+
+	std::vector<LoadedResource> Library::GetLoadedTextures()
+	{
+		std::vector<LoadedResource> result;
+		for (auto it = s_textures.begin(); it != s_textures.end();) {
+			// it->first  = library path (.tex file)
+			// it->second = every loaded copy of that texture (one per filter combination)
+			std::vector<std::weak_ptr<Texture>>& loaded = it->second;
+
+			for (int i = 0; i < loaded.size();) {
+				std::shared_ptr<Texture> texture = loaded[i].lock();
+				if (texture == nullptr) {
+					loaded.erase(loaded.begin() + i);
+					continue;
+				}
+
+				LoadedResource r;
+				r.name = FileUtils::GetFileName(texture->GetPath());
+				r.path = it->first;
+				r.references = texture.use_count() - 1;
+				result.push_back(r);
+				i++;
+			}
+			if (loaded.empty())
+				it = s_textures.erase(it);
+			else
+				++it;
+		}
+		return result;
+	}
+
 	bool Library::SaveModel(const std::string& source, const std::vector<ImportedMesh>& meshes, bool missingTextures)
 	{
 		long long time = 0;

@@ -66,6 +66,7 @@ namespace BigBoxEditor {
 		ImGui::Text("Name: %s", mesh.GetName().c_str());
 		ImGui::Text("Vertices: %d", mesh.GetVertexCount());
 		ImGui::Text("Triangles: %d", mesh.GetTriangleCount());
+		ImGui::Text("References: %ld", meshComponent.mesh.use_count());
 		ImGui::Text("Normals: %s  UVs: %s  Colors: %s",
 			mesh.HasNormals() ? "yes" : "no",
 			mesh.HasTexCoords() ? "yes" : "no",
@@ -92,6 +93,7 @@ namespace BigBoxEditor {
 		}
 
 		ImGui::TextWrapped("Albedo: %s", albedo->GetPath().c_str());
+		ImGui::Text("References: %ld", material.albedo.use_count());
 		ImGui::Text("Size: %d x %d", albedo->GetWidth(), albedo->GetHeight());
 
 		const char* filters[] = { "Nearest", "Linear", "Nearest Mipmap Nearest", "Linear Mipmap Nearest", "Nearest Mipmap Linear", "Linear Mipmap Linear" };

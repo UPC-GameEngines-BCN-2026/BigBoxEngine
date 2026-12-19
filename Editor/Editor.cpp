@@ -15,6 +15,7 @@
 #include "Editor/Windows/ConsoleWindow.h"
 #include "Editor/Windows/AssetsWindow.h"
 #include "Editor/Windows/GameWindow.h"
+#include "Editor/Windows/ResourcesWindow.h"
 
 
 //engine includes
@@ -85,6 +86,7 @@ namespace BigBoxEditor {
 	    AddWindow<HierarchyWindow>(*m_context.scene, m_selection);
 		AddWindow<InspectorWindow>(m_selection);
         AddWindow<ConsoleWindow>();
+        AddWindow<ResourcesWindow>();
         AddWindow<AssetsWindow>(
             [this](const std::string& path, const BigBox::ModelImportSettings& settings)
             {
@@ -99,10 +101,6 @@ namespace BigBoxEditor {
             });
         m_aboutWindow = AddWindow<AboutWindow>(m_engineInfo);
 
-        //AddWindow<DemoWindow>();
-        /*for (int i = 1; i <= DUMMY_WINDOWS; ++i)
-            AddWindow<DummyWindow>("Dummy Window " + std::to_string(i));
-        */
 
         SDL_Log("Editor initialised with %d windows", static_cast<int>(m_windows.size()));
         return true;
@@ -513,6 +511,7 @@ namespace BigBoxEditor {
 		ImGui::DockBuilderDockWindow("Inspector", rightId);
 		ImGui::DockBuilderDockWindow("Configuration", rightId); //opens to the right of inspector
         ImGui::DockBuilderDockWindow("Console", bottomId);
+        ImGui::DockBuilderDockWindow("Resources", bottomId);
         ImGui::DockBuilderDockWindow("Assets", bottomId);
 
 		ImGui::DockBuilderFinish(dockspaceId);

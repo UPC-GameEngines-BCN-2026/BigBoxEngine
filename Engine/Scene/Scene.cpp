@@ -275,7 +275,7 @@ namespace BigBox
 			if (node.mesh != nullptr)
 				m_gameObjects.push_back(std::make_unique<GameObject>(node.name, node.mesh));
 			else
-				m_gameObjects.push_back(std::make_unique<GameObject>(node.name));   // empty group node
+				m_gameObjects.push_back(std::make_unique<GameObject>(node.name)); // empty group node
 			GameObject* go = m_gameObjects.back().get();
 			created[i] = go;
 
@@ -294,8 +294,8 @@ namespace BigBox
 			}
 			else
 			{
-				go->GetTransform().SetTransformMatrix(node.transform);   // local transform
-				go->SetParent(created[node.parent], false);              // false: transform is already local
+				go->GetTransform().SetTransformMatrix(node.transform); // local transform
+				go->SetParent(created[node.parent], false); // false: transform is already local
 			}
 		}
 		return created.empty() ? nullptr : created[0];
