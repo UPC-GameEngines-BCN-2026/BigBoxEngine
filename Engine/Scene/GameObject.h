@@ -6,9 +6,11 @@
 #include <vector>
 
 #include <glm/glm.hpp>
+#include <nlohmann/json_fwd.hpp>
 #include "Scene/Transform.h"
 #include "Scene/MeshComponent.h"
 #include "Scene/Material.h"
+#include "Primitives/PrimitivesType.h"
 
 
 namespace BigBox
@@ -35,6 +37,20 @@ namespace BigBox
 		bool IsDescendantOf(const GameObject* potentialAncestor) const;
 		glm::mat4 GetWorldMatrix() const;
 
+
+		unsigned int GetUID() const {
+			return m_uid;
+		}
+		void SetUID(unsigned int uid) {
+			m_uid = uid;
+		}
+
+		void SetPrimitiveType(PrimitiveType type) {
+			m_primitiveType = type;
+		}
+
+		void Save(nlohmann::json& j) const;
+		void Load(const nlohmann::json& j);
 
 		const std::string& GetName() const {
 			return m_name;
@@ -82,6 +98,8 @@ namespace BigBox
 		Material m_material;
 		std::string m_name;
 		std::unique_ptr<Primitive> m_primitive;
+		PrimitiveType m_primitiveType = PrimitiveType::Count;
+		unsigned int m_uid = 0;
 		GameObject* m_parent = nullptr;
 		std::vector<GameObject*> m_children;
 

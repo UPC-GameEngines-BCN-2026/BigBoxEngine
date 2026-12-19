@@ -5,6 +5,7 @@
 #include <vector>
 
 #include <glm/glm.hpp>
+#include <nlohmann/json_fwd.hpp>
 
 #include "Camera/Camera.h"
 #include "Primitives/PrimitivesType.h"
@@ -35,7 +36,7 @@ namespace BigBox
 		GameObject* CreateGameObject(PrimitiveType type);
 		void DestroyGameObject(GameObject* gameObject);
 
-		GameObject* LoadModel(const std::string& path, const ModelImportSettings& settings = {});
+		GameObject* LoadModel(const std::string& path, bool useNodeTransforms = false, const ModelImportSettings& settings = {});
 
 		GameObject* Raycast(const glm::vec3& origin, const glm::vec3& direction) const;
 
@@ -45,7 +46,12 @@ namespace BigBox
 			return m_gameObjects;
 		}
 
+		void Save(nlohmann::json& j) const;
+		void Load(const nlohmann::json& j);
+		void Clear();
+
 	private:
+		void SaveGameObject(const GameObject& gameObject, nlohmann::json& list) const;
 		void DrawMesh(const GameObject& gameObject, const glm::mat4& view, const glm::mat4& projection) const;
 
 		Camera m_camera;

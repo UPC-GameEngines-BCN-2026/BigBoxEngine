@@ -420,6 +420,22 @@ namespace BigBox
 		return texture;
 	}
 
+	std::shared_ptr<Texture> Texture::LoadFromPixels(const std::string& name, int width, int height, const unsigned char* rgbaPixels)
+	{
+		std::shared_ptr<Texture> texture(new Texture(name, width, height, rgbaPixels));
+		return texture;
+	}
+
+	std::vector<unsigned char> Texture::ReadPixels() const
+	{
+		std::vector<unsigned char> pixels(static_cast<size_t>(m_width) * static_cast<size_t>(m_height) * 4);
+		glBindTexture(GL_TEXTURE_2D, m_id);
+		glPixelStorei(GL_PACK_ALIGNMENT, 1);
+		glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+		glBindTexture(GL_TEXTURE_2D, 0);
+		return pixels;
+	}
+
 	std::shared_ptr<Texture> Texture::CreateCheckers()
 	{
 		std::vector<unsigned char> pixels(CHECKERS_SIZE * CHECKERS_SIZE * 4);

@@ -1,29 +1,26 @@
 #include <algorithm>
 #include <string>
 #include <cfloat>
+#include <map>
 
 #include "Scene/Scene.h"
 
 #include <glad/glad.h>
 #include <glm/glm.hpp>
+#include <glm/gtc/matrix_transform.hpp>
 #include <SDL3/SDL.h>
-#include <filesystem>
 
 #include "Scene/GameObject.h"
-#include "Primitives/Cube.h"
-#include "Primitives/Sphere.h"
-#include "Primitives/Pyramid.h"
-#include "Primitives/Cylinder.h"
+#include "Primitives/Primitives.h"
 #include "Core/Log.h"
 #include "Core/FileUtils.h"
+#include "Core/JsonUtils.h"
+#include "Core/UUID.h"
 #include "Render/Mesh.h"
 #include "Render/Texture.h"
+#include "Resources/Library.h"
 #include "Resources/ModelImporter.h"
 #include "Shaders/Shader.h"
-
-#ifndef BIGBOX_PROJECT_ROOT
-#define BIGBOX_PROJECT_ROOT "."
-#endif
 
 namespace BigBox
 {
@@ -182,77 +179,34 @@ namespace BigBox
 		}
 	}
 
-	GameObject* Scene::LoadModel(const std::string& path, const ModelImportSettings& settings)
+	GameObject* Scene::LoadModel(const std::string& path, bool useNodeTransforms, const ModelImportSettings& settings)
 	{
-		// Generate the model copy inside Library
-		std::filesystem::path sourcePath =
-			std::filesystem::absolute(path);
-
-		std::filesystem::path assetsPath =
-			std::filesystem::path(BIGBOX_PROJECT_ROOT) / "Assets";
-
-		std::filesystem::path relativePath =
-			sourcePath.lexically_relative(assetsPath);
-
-		std::filesystem::path importPath = sourcePath;
-
-		// Only copy models located inside Assets
-		if (!relativePath.empty() && *relativePath.begin() != "..")
+		const std::string source = FileUtils::MakeRelative(path);
+		std::vector<ImportedMesh> importedMeshes;
+		if (!Library::LoadModel(source, importedMeshes))
 		{
-			std::filesystem::path libraryPath =
-				std::filesystem::path(BIGBOX_PROJECT_ROOT)
-				/ "Library" / relativePath;
-
-			std::error_code error;
-
-			std::filesystem::create_directories(
-				libraryPath.parent_path(), error);
-
-			if (!error)
-			{
-				std::filesystem::copy_file(
-					sourcePath,
-					libraryPath,
-					std::filesystem::copy_options::overwrite_existing,
-					error);
-			}
-
-			if (!error)
-			{
-				std::filesystem::path metaPath = path + ".meta";
-
-				if (std::filesystem::exists(metaPath))
-				{
-					std::filesystem::copy_file(
-						metaPath,
-						libraryPath.string() + ".meta",
-						std::filesystem::copy_options::overwrite_existing,
-						error);
-				}
-			}
-
-			if (error)
-			{
-				BB_ERROR("Could not generate Library model: %s",
-					error.message().c_str());
-			}
-			else if (settings.useLibrary)
-			{
-				importPath = libraryPath;
-			}
+			if (!ModelImporter::Import(source, importedMeshes))
+				return nullptr;
 		}
 
-		std::vector<ImportedMesh> importedMeshes;
-
-		if (!ModelImporter::Import(importPath.string(), importedMeshes, settings))
-			return nullptr;
+		// Import settings (global scale, Z Up -> Y Up) applied on top of the node transform
+		glm::mat4 importMatrix = glm::scale(glm::mat4(1.0f), glm::vec3(settings.globalScale));
+		if (settings.axis == 1)
+			importMatrix = glm::rotate(importMatrix, glm::radians(-90.0f), glm::vec3(1.0f, 0.0f, 0.0f));
+		const bool hasImportMatrix = settings.globalScale != 1.0f || settings.axis == 1;
 
 		GameObject* first = nullptr;
 		for (int i = 0; i < importedMeshes.size(); i++)
 		{
 			m_gameObjects.push_back(std::make_unique<GameObject>(importedMeshes[i].name, importedMeshes[i].mesh));
 			GameObject* gameObject = m_gameObjects.back().get();
+			gameObject->GetMeshComponent().path = importedMeshes[i].meshPath;
+			gameObject->GetMeshComponent().source = source;
 			gameObject->GetMaterial().albedo = importedMeshes[i].texture;
+			if (useNodeTransforms)
+				gameObject->GetTransform().SetTransformMatrix(importMatrix * importedMeshes[i].transform);
+			else if (hasImportMatrix)
+				gameObject->GetTransform().SetTransformMatrix(importMatrix);
 
 			if (i == 0)
 				first = gameObject;
@@ -269,12 +223,9 @@ namespace BigBox
 			return false;
 		}
 
-		TextureImportSettings settings = Texture::LoadImportSettings(path);
-
-		std::shared_ptr<Texture> texture =
-			Texture::LoadFromFile(path, settings);	
-
-		if (texture == nullptr) return false;
+		std::shared_ptr<Texture> texture = Library::LoadTexture(FileUtils::MakeRelative(path));
+		if (texture == nullptr)
+			return false;
 
 		gameObject.GetMaterial().albedo = std::move(texture);
 		gameObject.GetMaterial().useCheckers = false;
@@ -284,24 +235,9 @@ namespace BigBox
 
 	GameObject* Scene::CreateGameObject(PrimitiveType type)
 	{
-		std::unique_ptr<Primitive> primitive;
-		switch (type)
-		{
-		case PrimitiveType::Cube:
-			primitive = std::make_unique<Cube>();
-			break;
-		case PrimitiveType::Sphere:
-			primitive = std::make_unique<Sphere>();
-			break;
-		case PrimitiveType::Cylinder:
-			primitive = std::make_unique<Cylinder>();
-			break;
-		case PrimitiveType::Pyramid:
-			primitive = std::make_unique<Pyramid>();
-			break;
-		default:
+		std::unique_ptr<Primitive> primitive = CreatePrimitive(type);
+		if (primitive == nullptr)
 			return nullptr;
-		}
 
 		int& count = m_createdCount[static_cast<int>(type)];
 		std::string name = PrimitiveTypeToName(type);
@@ -311,6 +247,7 @@ namespace BigBox
 
 		m_gameObjects.push_back(std::make_unique<GameObject>(std::move(name), std::move(primitive)));
 		GameObject* created = m_gameObjects.back().get();
+		created->SetPrimitiveType(type);
 		const glm::vec3& pos = created->GetTransform().position;
 		BB_LOG("%s created at (%.2f, %.2f, %.2f)", created->GetName().c_str(), pos.x, pos.y, pos.z);
 		return created;
@@ -339,5 +276,91 @@ namespace BigBox
 		}
 	}
 
+	void Scene::Clear()
+	{
+		m_gameObjects.clear();
+		for (int i = 0; i < static_cast<int>(PrimitiveType::Count); i++)
+			m_createdCount[i] = 0;
+	}
+
+	void Scene::SaveGameObject(const GameObject& gameObject, nlohmann::json& list) const
+	{
+		nlohmann::json j;
+		gameObject.Save(j);
+		list.push_back(j);
+
+		for (int i = 0; i < gameObject.GetChildren().size(); i++)
+			SaveGameObject(*gameObject.GetChildren()[i], list);
+	}
+
+	void Scene::Save(nlohmann::json& j) const
+	{
+		nlohmann::json camera;
+		m_camera.Save(camera);
+		j["Camera"] = camera;
+
+		nlohmann::json counts;
+		for (int i = 0; i < static_cast<int>(PrimitiveType::Count); i++)
+			counts[PrimitiveTypeToName(static_cast<PrimitiveType>(i))] = m_createdCount[i];
+		j["CreatedCount"] = counts;
+
+		nlohmann::json list = nlohmann::json::array();
+		for (int i = 0; i < m_gameObjects.size(); i++)
+		{
+			if (m_gameObjects[i]->GetParent() == nullptr)
+				SaveGameObject(*m_gameObjects[i], list);
+		}
+		j["Game Objects"] = list;
+	}
+
+	void Scene::Load(const nlohmann::json& j)
+	{
+		Clear();
+
+		auto camera = j.find("Camera");
+		if (camera != j.end())
+			m_camera.Load(*camera);
+
+		auto counts = j.find("CreatedCount");
+		if (counts != j.end())
+		{
+			for (int i = 0; i < static_cast<int>(PrimitiveType::Count); i++)
+				m_createdCount[i] = JsonUtils::GetInt(*counts, PrimitiveTypeToName(static_cast<PrimitiveType>(i)));
+		}
+
+		auto list = j.find("Game Objects");
+		if (list == j.end() || list->is_array() == false)
+			return;
+
+		std::map<unsigned int, GameObject*> objectsByUID;
+		std::vector<unsigned int> parents;
+
+		for (int i = 0; i < list->size(); i++)
+		{
+			std::shared_ptr<Mesh> noMesh = nullptr;
+			m_gameObjects.push_back(std::make_unique<GameObject>("GameObject", noMesh));
+			GameObject* gameObject = m_gameObjects.back().get();
+			gameObject->Load((*list)[i]);
+
+			if (gameObject->GetUID() == 0 || objectsByUID.find(gameObject->GetUID()) != objectsByUID.end())
+			{
+				BB_WARN("'%s' has a repeated UID, a new one was generated", gameObject->GetName().c_str());
+				gameObject->SetUID(GenerateUUID());
+			}
+			objectsByUID[gameObject->GetUID()] = gameObject;
+			parents.push_back(JsonUtils::GetUInt((*list)[i], "ParentUID"));
+		}
+
+		for (int i = 0; i < parents.size(); i++)
+		{
+			if (parents[i] == 0)
+				continue;
+
+			if (objectsByUID.find(parents[i]) == objectsByUID.end())
+				BB_WARN("The parent of '%s' was not found", m_gameObjects[i]->GetName().c_str());
+			else
+				m_gameObjects[i]->SetParent(objectsByUID[parents[i]], false);
+		}
+	}
 
 } // namespace BigBox

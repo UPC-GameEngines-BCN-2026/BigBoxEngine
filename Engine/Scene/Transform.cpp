@@ -1,5 +1,7 @@
 #include "Scene/Transform.h"
 
+#include "Core/JsonUtils.h"
+
 
 #define GLM_ENABLE_EXPERIMENTAL
 #include <glm/gtx/euler_angles.hpp>
@@ -22,6 +24,18 @@ namespace BigBox {
 		float x, y, z;
 		glm::extractEulerAngleXYZ(rotationMatrix, x, y, z);
 		rotation = glm::degrees(glm::vec3(x, y, z));
+	}
+
+	void Transform::Save(nlohmann::json& j) const {
+		j["Translation"] = JsonUtils::Vec3ToJson(position);
+		j["Rotation"] = JsonUtils::Vec3ToJson(rotation);
+		j["Scale"] = JsonUtils::Vec3ToJson(scale);
+	}
+
+	void Transform::Load(const nlohmann::json& j) {
+		position = JsonUtils::GetVec3(j, "Translation", position);
+		rotation = JsonUtils::GetVec3(j, "Rotation", rotation);
+		scale = JsonUtils::GetVec3(j, "Scale", scale);
 	}
 } //namespace BigBox
 

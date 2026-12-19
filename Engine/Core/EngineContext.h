@@ -7,6 +7,7 @@ namespace BigBox
 
     class FrameTimer;
     class Scene;
+    class Simulation;
     struct RenderSettings;
 
     // Pointers to engine-wide systems that editor windows may need.
@@ -18,6 +19,7 @@ namespace BigBox
         FrameTimer*     timer     = nullptr;
         RenderSettings* render    = nullptr;
         Scene*          scene     = nullptr;
+        Simulation*     simulation = nullptr;
     };
 
 } // namespace BigBox

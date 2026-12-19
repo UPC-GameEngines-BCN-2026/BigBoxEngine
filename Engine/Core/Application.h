@@ -12,13 +12,14 @@ namespace BigBox
 {
 
     class Scene;
+    class Simulation;
 
     // Owns the window, the OpenGL context and the engine-wide systems.
     class Application
     {
     public:
         static constexpr const char* GLSL_VERSION = "#version 460";
-        static constexpr const char* DEFAULT_MODEL_PATH = "Assets/Resources/Baker_house.fbx";
+        static constexpr const char* DEFAULT_MODEL_PATH = "Assets/Resources/Street/Street environment_V01.FBX";
 
         Application();
         ~Application();
@@ -49,6 +50,7 @@ namespace BigBox
         FrameTimer             m_timer;
         RenderSettings         m_renderSettings;
         std::unique_ptr<Scene> m_scene;
+        std::unique_ptr<Simulation> m_simulation;
 
         EngineContext m_context;
         bool m_running = false;
