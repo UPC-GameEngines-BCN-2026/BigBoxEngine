@@ -16,6 +16,8 @@
 #include "Editor/Windows/InspectorWindow.h"
 #include "Editor/Windows/ConsoleWindow.h"
 #include "Editor/Windows/AssetsWindow.h"
+#include "Editor/Windows/GameWindow.h"
+
 
 //engine includes
 #include "Core/FileUtils.h"
@@ -81,6 +83,7 @@ namespace BigBoxEditor {
 
         AddWindow<ConfigurationWindow>(m_context, m_engineInfo);
         AddWindow<ScreenWindow>(*m_context.scene, m_selection);
+        AddWindow<GameWindow>(*m_context.scene);
 	    AddWindow<HierarchyWindow>(*m_context.scene, m_selection);
 		AddWindow<InspectorWindow>(m_selection);
         AddWindow<ConsoleWindow>();
@@ -508,6 +511,7 @@ namespace BigBoxEditor {
 
 		ImGui::DockBuilderDockWindow("Hierarchy", leftId);
 		ImGui::DockBuilderDockWindow("Screen", centerId);
+        ImGui::DockBuilderDockWindow("Game", centerId);
 		ImGui::DockBuilderDockWindow("Inspector", rightId);
 		ImGui::DockBuilderDockWindow("Configuration", rightId); //opens to the right of inspector
         ImGui::DockBuilderDockWindow("Console", bottomId);
@@ -536,6 +540,8 @@ namespace BigBoxEditor {
                     }
                     ImGui::EndMenu();
                 }
+                if (ImGui::MenuItem("Camera"))
+                    m_selection.gameObject = m_context.scene->CreateCamera();
                 if (ImGui::MenuItem("Import Model (.fbx)", "Ctrl+I"))
 					OpenFileDialog();
 			    ImGui::EndMenu();

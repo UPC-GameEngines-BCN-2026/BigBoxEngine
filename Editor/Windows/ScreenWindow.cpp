@@ -133,6 +133,26 @@ namespace BigBoxEditor
 				ImGui::PopStyleColor();
 			if (i < 3) ImGui::SameLine();
 		}
+
+		ImGui::SameLine();
+		if (ImGui::Button("Culling / Debug"))
+			ImGui::OpenPopup("CullingOptions");
+		if (ImGui::BeginPopup("CullingOptions"))
+		{
+			BigBox::SceneDebugSettings& debug = m_scene.GetDebugSettings();
+			ImGui::Checkbox("Frustum culling", &debug.frustumCulling);
+			ImGui::Checkbox("Use octree", &debug.useOctree);
+			ImGui::Checkbox("Cull scene view with game camera", &debug.cullWithGameCamera);
+			ImGui::Separator();
+			ImGui::Checkbox("Draw bounding boxes", &debug.drawBoundingBoxes);
+			ImGui::Checkbox("Draw game camera frustum", &debug.drawGameCameraFrustum);
+			ImGui::Checkbox("Draw octree", &debug.drawOctree);
+			ImGui::EndPopup();
+		}
+		ImGui::SameLine();
+		ImGui::Text("Drawn: %d / %d", m_scene.GetDrawnCount(), static_cast<int>(m_scene.GetGameObjects().size()));
+
+
 	}
 
 	void ScreenWindow::HandleMouseInput(const ImVec2& imagePos, const ImVec2& imageSize, bool imageHovered, bool gizmoVisible) {

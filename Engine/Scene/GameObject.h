@@ -11,11 +11,13 @@
 #include "Scene/MeshComponent.h"
 #include "Scene/Material.h"
 #include "Primitives/PrimitivesType.h"
+#include "Scene/CameraComponent.h"
 
 
 namespace BigBox
 {
 	class Primitive;
+	struct AABB;
 
 	class GameObject
 	{
@@ -87,10 +89,21 @@ namespace BigBox
 			return m_material;
 		}
 
+		CameraComponent* GetCameraComponent() {
+			return m_camera.get();
+		}
+
+		CameraComponent* AddCameraComponent();
+
+		void RemoveCameraComponent() {
+			m_camera.reset();
+		}
+
 		void Draw(const glm::mat4& view, const glm::mat4& projection);
 
 		bool GetLocalBounds(glm::vec3& outMin, glm::vec3& outMax) const;
 
+		bool GetWorldAABB(AABB& outAABB) const;
 
 	private:
 		Transform m_transform;
@@ -102,6 +115,6 @@ namespace BigBox
 		unsigned int m_uid = 0;
 		GameObject* m_parent = nullptr;
 		std::vector<GameObject*> m_children;
-
+		std::unique_ptr<CameraComponent> m_camera;
 	};
 } //namespace BigBox
