@@ -47,9 +47,5 @@ namespace BigBoxEditor
         void DeleteSelectedAsset();
 
         std::function<void(const std::string&, const BigBox::ModelImportSettings&)> m_onImportModel;
-        
-        /*BigBox::EngineContext m_context;
-        const BigBox::EngineInfo& m_info;
-        ImGuiWindowFlags m_flags = ImGuiWindowFlags_None;*/
     };
 }

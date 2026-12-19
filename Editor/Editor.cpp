@@ -511,6 +511,7 @@ namespace BigBoxEditor {
 		ImGui::DockBuilderDockWindow("Inspector", rightId);
 		ImGui::DockBuilderDockWindow("Configuration", rightId); //opens to the right of inspector
         ImGui::DockBuilderDockWindow("Console", bottomId);
+        ImGui::DockBuilderDockWindow("Assets", bottomId);
 
 		ImGui::DockBuilderFinish(dockspaceId);
 	}
