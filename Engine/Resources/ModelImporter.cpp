@@ -8,6 +8,7 @@
 #include <assimp/postprocess.h>
 #include <assimp/scene.h>
 #include <assimp/version.h>
+#include <assimp/config.h>
 #include <SDL3/SDL.h>
 
 #include "Core/FileUtils.h"
@@ -138,13 +139,16 @@ namespace BigBox
 			m.a4, m.b4, m.c4, m.d4);
 	}
 
-	static void ProcessNode(const aiNode& node, const aiScene& scene, const std::string& modelPath,
-							const glm::mat4& parentTransform,
-							std::vector<std::shared_ptr<Mesh>>& meshes,
-							const std::vector<std::shared_ptr<Texture>>& textures,
-							std::vector<ImportedMesh>& outMeshes)
+	static void ProcessNode(const aiNode& node, const aiScene& scene, const std::string& modelPath, int parentIndex,
+							std::vector<std::shared_ptr<Mesh>>& meshes, const std::vector<std::shared_ptr<Texture>>& textures, std::vector<ImportedMesh>& outMeshes)
 	{
-		const glm::mat4 transform = parentTransform * ToGlm(node.mTransformation);
+		ImportedMesh nodeEntry;
+		nodeEntry.name = node.mName.length > 0 ? node.mName.C_Str() : FileUtils::GetFileNameWithoutExtension(modelPath);
+
+		nodeEntry.parent = parentIndex;
+		nodeEntry.transform = ToGlm(node.mTransformation);
+		const int nodeIndex = static_cast<int>(outMeshes.size());
+		outMeshes.push_back(nodeEntry);
 
 		for (unsigned int i = 0; i < node.mNumMeshes; ++i)
 		{
@@ -157,20 +161,24 @@ namespace BigBox
 			if (meshes[meshIndex] == nullptr)
 				meshes[meshIndex] = CreateMesh(source, meshPath);
 
-			ImportedMesh imported;
-			imported.name = node.mName.length > 0 ? node.mName.C_Str() : source.mName.C_Str();
-			if (imported.name.empty())
-				imported.name = FileUtils::GetFileNameWithoutExtension(modelPath);
-			imported.mesh = meshes[meshIndex];
-			imported.meshPath = meshPath;
-			imported.material = source.mMaterialIndex;
-			imported.texture = textures[source.mMaterialIndex];
-			imported.transform = transform;
-			outMeshes.push_back(std::move(imported));
+			ImportedMesh* target;
+			if (node.mNumMeshes == 1)
+				target = &outMeshes[nodeIndex]; // single mesh: put it on the node itself
+			else {
+				ImportedMesh child; // several meshes: one child per mesh, identity transform
+				child.name = source.mName.length > 0 ? source.mName.C_Str() : nodeEntry.name;
+				child.parent = nodeIndex;
+				outMeshes.push_back(child);
+				target = &outMeshes.back();
+			}
+			target->mesh = meshes[meshIndex];
+			target->meshPath = meshPath;
+			target->material = source.mMaterialIndex;
+			target->texture = textures[source.mMaterialIndex];
 		}
 
 		for (unsigned int i = 0; i < node.mNumChildren; ++i)
-			ProcessNode(*node.mChildren[i], scene, modelPath, transform, meshes, textures, outMeshes);
+			ProcessNode(*node.mChildren[i], scene, modelPath, nodeIndex, meshes, textures, outMeshes);
 	}
 
 	void ModelImporter::InitLibrary()
@@ -193,6 +201,7 @@ namespace BigBox
 		BB_LOG("Importing model '%s'", path.c_str());
 
 		Assimp::Importer importer;
+		importer.SetPropertyBool(AI_CONFIG_IMPORT_FBX_PRESERVE_PIVOTS, false);
 		const aiScene* scene = importer.ReadFile(path, IMPORT_FLAGS);
 		if (scene == nullptr || scene->mRootNode == nullptr || (scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE) != 0)
 		{
@@ -209,7 +218,7 @@ namespace BigBox
 
 		std::vector<std::shared_ptr<Mesh>> meshes(scene->mNumMeshes);
 		const size_t previousCount = outMeshes.size();
-		ProcessNode(*scene->mRootNode, *scene, path, glm::mat4(1.0f), meshes, textures, outMeshes);
+		ProcessNode(*scene->mRootNode, *scene, path, -1, meshes, textures, outMeshes);
 
 		std::vector<ImportedMesh> newMeshes(outMeshes.begin() + previousCount, outMeshes.end());
 		Library::SaveModel(path, newMeshes, missingTextures);

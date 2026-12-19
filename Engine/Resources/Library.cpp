@@ -19,7 +19,7 @@ namespace BigBox
 
 	static const int MESH_FILE_ID    = 0x314D4242;
 	static const int TEXTURE_FILE_ID = 0x31544242;
-	static const int MODEL_VERSION   = 1;
+	static const int MODEL_VERSION   = 2;
 
 	static std::map<std::string, std::weak_ptr<Mesh>> s_meshes;
 	static std::map<std::string, std::vector<std::weak_ptr<Texture>>> s_textures;
@@ -397,6 +397,7 @@ namespace BigBox
 			nlohmann::json j;
 			j["Name"] = meshes[i].name;
 			j["Path"] = meshes[i].meshPath;
+			j["Parent"] = meshes[i].parent;
 			j["Material"] = meshes[i].material;
 			j["Transform"] = JsonUtils::FloatsToJson(glm::value_ptr(meshes[i].transform), 16);
 			if (meshes[i].texture != nullptr)
@@ -435,13 +436,14 @@ namespace BigBox
 			imported.name = JsonUtils::GetString(list[i], "Name");
 			imported.meshPath = JsonUtils::GetString(list[i], "Path");
 			imported.material = JsonUtils::GetInt(list[i], "Material");
+			imported.parent = JsonUtils::GetInt(list[i], "Parent", -1);
 			JsonUtils::GetFloats(list[i], "Transform", glm::value_ptr(imported.transform), 16);
 
-			imported.mesh = s_meshes[imported.meshPath].lock();
-			if (imported.mesh == nullptr)
-				imported.mesh = ReadMesh(imported.meshPath);
-			if (imported.mesh == nullptr)
-				return false;
+			imported.mesh = s_meshes[imported.meshPath].lock(); 
+			if (imported.mesh == nullptr)                       
+				imported.mesh = ReadMesh(imported.meshPath);    
+			if (imported.mesh == nullptr)                       
+				return false;                                   
 			s_meshes[imported.meshPath] = imported.mesh;
 
 			std::string texturePath = JsonUtils::GetString(list[i], "Texture");

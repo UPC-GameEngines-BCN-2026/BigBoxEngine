@@ -268,23 +268,37 @@ namespace BigBox
 		const bool hasImportMatrix = settings.globalScale != 1.0f || settings.axis == 1;
 
 		GameObject* first = nullptr;
+		std::vector<GameObject*> created(importedMeshes.size(), nullptr);
 		for (int i = 0; i < importedMeshes.size(); i++)
 		{
-			m_gameObjects.push_back(std::make_unique<GameObject>(importedMeshes[i].name, importedMeshes[i].mesh));
-			GameObject* gameObject = m_gameObjects.back().get();
-			gameObject->GetMeshComponent().path = importedMeshes[i].meshPath;
-			gameObject->GetMeshComponent().source = source;
-			gameObject->GetMaterial().albedo = importedMeshes[i].texture;
-			if (useNodeTransforms)
-				gameObject->GetTransform().SetTransformMatrix(importMatrix * importedMeshes[i].transform);
-			else if (hasImportMatrix)
-				gameObject->GetTransform().SetTransformMatrix(importMatrix);
+			const ImportedMesh& node = importedMeshes[i];
+			if (node.mesh != nullptr)
+				m_gameObjects.push_back(std::make_unique<GameObject>(node.name, node.mesh));
+			else
+				m_gameObjects.push_back(std::make_unique<GameObject>(node.name));   // empty group node
+			GameObject* go = m_gameObjects.back().get();
+			created[i] = go;
 
-			if (i == 0)
-				first = gameObject;
+			if (node.mesh != nullptr)
+			{
+				go->GetMeshComponent().path = node.meshPath;
+				go->GetMeshComponent().source = source;
+				go->GetMaterial().albedo = node.texture;
+			}
+
+			if (node.parent < 0)
+			{
+				// root: import settings (+ the node's own matrix if useNodeTransforms)
+				glm::mat4 rootMatrix = useNodeTransforms ? importMatrix * node.transform : importMatrix;
+				go->GetTransform().SetTransformMatrix(rootMatrix);
+			}
+			else
+			{
+				go->GetTransform().SetTransformMatrix(node.transform);   // local transform
+				go->SetParent(created[node.parent], false);              // false: transform is already local
+			}
 		}
-		BB_LOG("Model '%s' loaded with %d meshes", FileUtils::GetFileName(path).c_str(), static_cast<int>(importedMeshes.size()));
-		return first;
+		return created.empty() ? nullptr : created[0];
 	}
 
 	bool Scene::ApplyTexture(GameObject& gameObject, const std::string& path)

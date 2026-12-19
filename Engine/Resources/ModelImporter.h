@@ -12,13 +12,14 @@ namespace BigBox
 	class Mesh;
 	class Texture;
 
-	struct ImportedMesh
+	struct ImportedMesh //future change to ImportedMeshData to avoid confusion with MeshComponent?
 	{
 		std::string name;
 		std::shared_ptr<Mesh> mesh;
 		std::shared_ptr<Texture> texture;
 		std::string meshPath;
 		int material = 0;
+		int parent = -1;
 		glm::mat4 transform = glm::mat4(1.0f);
 	};
 
