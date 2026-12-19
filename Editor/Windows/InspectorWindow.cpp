@@ -29,7 +29,32 @@ namespace BigBoxEditor {
 			DrawMesh(*gameObject);
 			DrawMaterial(*gameObject);
 		}
+
+		if (gameObject->GetCameraComponent() != nullptr)
+			DrawCamera(*gameObject);
+		else if (ImGui::Button("Add Camera Component"))
+			gameObject->AddCameraComponent();
+
 	}
+
+	void InspectorWindow::DrawCamera(BigBox::GameObject& gameObject) {
+		bool isVisible = true;
+		const bool expanded = ImGui::CollapsingHeader("Camera", &isVisible, ImGuiTreeNodeFlags_DefaultOpen); // has an "X" to remove it
+		if (!isVisible) {
+			gameObject.RemoveCameraComponent();
+			BB_LOG("Camera component removed from %s", gameObject.GetName().c_str());
+			return;
+		}
+		if (!expanded)
+			return;
+
+		BigBox::CameraComponent& camera = *gameObject.GetCameraComponent();
+		ImGui::DragFloat("Field of view", &camera.fov, 0.5f, 1.0f, 179.0f);
+		ImGui::DragFloat("Near plane", &camera.nearPlane, 0.01f, 0.01f, camera.farPlane - 0.01f);
+		ImGui::DragFloat("Far plane", &camera.farPlane, 0.5f, camera.nearPlane + 0.01f, 10000.0f);
+		ImGui::TextDisabled("Looks down the local -Z axis. Move/rotate it with the Transform.");
+	}
+
 
 	void InspectorWindow::DrawMesh(BigBox::GameObject& gameObject) {
 		if (!ImGui::CollapsingHeader("Mesh", ImGuiTreeNodeFlags_DefaultOpen)) {

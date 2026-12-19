@@ -21,6 +21,10 @@
 #include "Resources/Library.h"
 #include "Resources/ModelImporter.h"
 #include "Shaders/Shader.h"
+#include "Render/DebugDraw.h"
+#include "Math/Geometry.h"
+
+
 
 namespace BigBox
 {
@@ -35,12 +39,19 @@ namespace BigBox
 	static const glm::vec3 NORMAL_POINTS_COLOR(1.0f, 0.55f, 0.0f);
 	static const float NORMAL_POINT_SIZE = 4.0f;
 
+	static const glm::vec3 AABB_VISIBLE_COLOR(0.2f, 0.9f, 0.2f);
+	static const glm::vec3 AABB_CULLED_COLOR(0.9f, 0.2f, 0.2f);
+	static const glm::vec3 FRUSTUM_COLOR(1.0f, 1.0f, 0.2f);
+	static const glm::vec3 OCTREE_COLOR(0.3f, 0.5f, 1.0f);
+
 	Scene::Scene()
 		: m_camera(800, 600)
 	{
 		m_meshShader = std::make_unique<Shader>(MESH_VERTEX_SHADER_PATH, MESH_FRAGMENT_SHADER_PATH);
 		m_lineShader = std::make_unique<Shader>(LINE_VERTEX_SHADER_PATH, LINE_FRAGMENT_SHADER_PATH);
 		m_checkersTexture = Texture::CreateCheckers();
+		m_debugDraw = std::make_unique<DebugDraw>();
+		CreateCamera();
 	}
 
 	Scene::~Scene() = default;
@@ -50,8 +61,7 @@ namespace BigBox
 		m_camera.SetSize(width, height);
 	}
 
-	void Scene::Render(int width, int height)
-	{
+	void Scene::Render(int width, int height) {
 		glViewport(0, 0, width, height);
 
 		glEnable(GL_DEPTH_TEST);
@@ -63,61 +73,123 @@ namespace BigBox
 		glm::mat4 view = m_camera.GetViewMatrix();
 		glm::mat4 projection = m_camera.GetProjectionMatrix();
 
-		for (std::unique_ptr<GameObject>& gameObject : m_gameObjects)
+		RebuildOctree();
+
+		// Which frustum culls the scene view: the game camera's, or the scene camera's own
+		GameObject* gameCamera = GetGameCamera();
+		Frustum cullFrustum(projection * view);
+		if (m_debug.cullWithGameCamera && gameCamera != nullptr)
+			cullFrustum = gameCamera->GetCameraComponent()->GetFrustum(*gameCamera);
+
+		std::vector<GameObject*> visible;
+		CollectVisible(m_debug.frustumCulling ? &cullFrustum : nullptr, visible);
+		for (GameObject* gameObject : visible)
+			DrawGameObject(*gameObject, view, projection);
+		m_drawnCount = static_cast<int>(visible.size());
+
+		// Debug drawing (scene view only)
+		if (m_debug.drawBoundingBoxes)
 		{
-			if (gameObject->GetPrimitive() != nullptr)
-				gameObject->Draw(view, projection);
-			else if (gameObject->GetMeshComponent().mesh != nullptr)
-				DrawMesh(*gameObject, view, projection);
+			for (const std::unique_ptr<GameObject>& gameObject : m_gameObjects)
+			{
+				AABB box;
+				if (!gameObject->GetWorldAABB(box))
+					continue;
+				const bool inside = !m_debug.frustumCulling || cullFrustum.Intersects(box);
+				m_debugDraw->AddAABB(box, inside ? AABB_VISIBLE_COLOR : AABB_CULLED_COLOR);
+			}
+		}
+		if (m_debug.drawOctree)
+			m_octree.AddDebugLines(*m_debugDraw, OCTREE_COLOR);
+		if (m_debug.drawGameCameraFrustum && gameCamera != nullptr)
+			m_debugDraw->AddFrustum(gameCamera->GetCameraComponent()->GetFrustum(*gameCamera), FRUSTUM_COLOR);
+
+		m_debugDraw->Flush(*m_lineShader, view, projection);
+	}
+
+	void Scene::DrawGameObject(GameObject& gameObject, const glm::mat4& view, const glm::mat4& projection) {
+		if (gameObject.GetPrimitive() != nullptr)
+			gameObject.Draw(view, projection);
+		else if (gameObject.GetMeshComponent().mesh != nullptr)
+			DrawMesh(gameObject, view, projection);
+	}
+
+	void Scene::CollectVisible(const Frustum* cullFrustum, std::vector<GameObject*>& out) {
+		if (cullFrustum != nullptr && m_debug.useOctree)
+		{
+			m_octree.CollectIntersecting(*cullFrustum, out);
+			return;
+		}
+
+		for (const std::unique_ptr<GameObject>& gameObject : m_gameObjects)
+		{
+			AABB box;
+			if (!gameObject->GetWorldAABB(box))
+				continue; // nothing to draw
+			if (cullFrustum == nullptr || cullFrustum->Intersects(box))
+				out.push_back(gameObject.get());
 		}
 	}
 
-	static bool RayIntersectsAabb(const glm::vec3& rayOrigin, const glm::vec3& rayDirection, const glm::vec3& aabbMin, const glm::vec3& aabbMax, float& outDistance) {
-		
-		float tMin = 0.0;
-		float tMax = FLT_MAX;
-
-		for (int i = 0; i < 3; ++i) {
-			if (std::abs(rayDirection[i]) < 1e-8) {
-				if (rayOrigin[i] < aabbMin[i] || rayOrigin[i] > aabbMax[i])
-					return false;
-				continue;
-			}
-			else {
-				float t1 = (aabbMin[i] - rayOrigin[i]) / rayDirection[i];
-				float t2 = (aabbMax[i] - rayOrigin[i]) / rayDirection[i];
-				if (t1 > t2) std::swap(t1, t2);
-				tMin = std::max(tMin, t1);
-				tMax = std::min(tMax, t2);
-				if (tMin > tMax)
-					return false;
-			}
-		}
-
-		outDistance = tMin;
-		return true;
+	void Scene::RebuildOctree() {
+		if (m_debug.useOctree)
+			m_octree.Build(m_gameObjects);
+		else
+			m_octree.Clear();
 	}
 
-	GameObject* Scene::Raycast(const glm::vec3& origin, const glm::vec3& direction) const {
-		
+	void Scene::RenderGame(int width, int height) {
+		glViewport(0, 0, width, height);
+		glEnable(GL_DEPTH_TEST);
+		glClearColor(0.1f, 0.1f, 0.12f, 1.0f);
+		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+		GameObject* cameraObject = GetGameCamera();
+		if (cameraObject == nullptr)
+			return;
+
+		CameraComponent& camera = *cameraObject->GetCameraComponent();
+		camera.aspect = static_cast<float>(width) / static_cast<float>(height);
+		const glm::mat4 view = camera.GetViewMatrix(*cameraObject);
+		const glm::mat4 projection = camera.GetProjectionMatrix();
+
+		RebuildOctree();
+
+		const Frustum frustum(projection * view);
+		std::vector<GameObject*> visible;
+		CollectVisible(m_debug.frustumCulling ? &frustum : nullptr, visible);
+		for (GameObject* gameObject : visible)
+			DrawGameObject(*gameObject, view, projection);
+	}
+
+	GameObject* Scene::Raycast(const glm::vec3& origin, const glm::vec3& direction) const
+	{
+		// Broad phase: the octree gives the candidates whose world AABB the ray hits
+		std::vector<GameObject*> candidates;
+		if (!m_octree.IsEmpty())
+			m_octree.CollectIntersecting(origin, direction, candidates);
+		else
+			for (const std::unique_ptr<GameObject>& gameObject : m_gameObjects)
+				candidates.push_back(gameObject.get());
+
+		// Narrow phase: exact test in each object's local space (same as the old raycast)
 		GameObject* closestObject = nullptr;
 		float closestDistance = FLT_MAX;
-
-		for (const std::unique_ptr<GameObject>& gameObject : m_gameObjects) {
+		for (GameObject* gameObject : candidates)
+		{
 			glm::vec3 aabbMin, aabbMax;
 			if (!gameObject->GetLocalBounds(aabbMin, aabbMax))
 				continue;
 
-			const glm::mat4 toLocal			= inverse(gameObject->GetWorldMatrix());
-			const glm::vec3 localOrigin		= glm::vec3(toLocal * glm::vec4(origin, 1.0f));
-			const glm::vec3 localDirection	= glm::vec3(toLocal * glm::vec4(direction, 0.0f));
+			const glm::mat4 toLocal = glm::inverse(gameObject->GetWorldMatrix());
+			const glm::vec3 localOrigin = glm::vec3(toLocal * glm::vec4(origin, 1.0f));
+			const glm::vec3 localDirection = glm::vec3(toLocal * glm::vec4(direction, 0.0f));
 
 			float distance;
-			if (RayIntersectsAabb(localOrigin, localDirection, aabbMin, aabbMax, distance) && distance < closestDistance) {
-				if (distance < closestDistance) {
-					closestDistance = distance;
-					closestObject = gameObject.get();
-				}
+			if (RayIntersectsAABB(localOrigin, localDirection, AABB(aabbMin, aabbMax), distance) && distance < closestDistance)
+			{
+				closestDistance = distance;
+				closestObject = gameObject;
 			}
 		}
 		return closestObject;
@@ -233,6 +305,23 @@ namespace BigBox
 		return true;
 	}
 
+	GameObject* Scene::CreateCamera() {
+		std::shared_ptr<Mesh> noMesh = nullptr; // a bare nullptr is ambiguous between the two GameObject constructors
+		m_gameObjects.push_back(std::make_unique<GameObject>("Camera", noMesh));
+		GameObject* camera = m_gameObjects.back().get();
+		camera->AddCameraComponent();
+		camera->GetTransform().position = glm::vec3(0.0f, 1.0f, 8.0f); // looks down -Z, towards the origin
+		BB_LOG("Camera created");
+		return camera;
+	}
+
+	GameObject* Scene::GetGameCamera() const {
+		for (const std::unique_ptr<GameObject>& gameObject : m_gameObjects)
+			if (gameObject->GetCameraComponent() != nullptr)
+				return gameObject.get();
+		return nullptr;
+	}
+
 	GameObject* Scene::CreateGameObject(PrimitiveType type)
 	{
 		std::unique_ptr<Primitive> primitive = CreatePrimitive(type);
@@ -254,7 +343,7 @@ namespace BigBox
 	}
 
 	void Scene::DestroyGameObject(GameObject* gameObject) {
-		
+		m_octree.Clear();
 		const std::vector<GameObject*> children = gameObject->GetChildren();
 		for (GameObject* child : children) {
 			DestroyGameObject(child);
@@ -278,6 +367,7 @@ namespace BigBox
 
 	void Scene::Clear()
 	{
+		m_octree.Clear();
 		m_gameObjects.clear();
 		for (int i = 0; i < static_cast<int>(PrimitiveType::Count); i++)
 			m_createdCount[i] = 0;

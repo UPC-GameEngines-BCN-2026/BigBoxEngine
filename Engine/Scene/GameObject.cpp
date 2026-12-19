@@ -8,6 +8,7 @@
 #include "Core/Log.h"
 #include "Core/UUID.h"
 #include "Scene/ComponentType.h"
+#include "Math/Geometry.h"
 
 
 namespace BigBox
@@ -68,9 +69,6 @@ namespace BigBox
 		return true;
 	}
 
-
-
-
 	bool GameObject::GetLocalBounds(glm::vec3& outMin, glm::vec3& outMax) const
 	{
 		if (m_primitive != nullptr) {
@@ -86,6 +84,14 @@ namespace BigBox
 		return false;
 	}
 
+	bool GameObject::GetWorldAABB(AABB& outAABB) const
+	{
+		glm::vec3 localMin, localMax;
+		if (!GetLocalBounds(localMin, localMax))
+			return false;
+		outAABB = AABB(localMin, localMax).Transformed(GetWorldMatrix());
+		return true;
+	}
 
 	void GameObject::Save(nlohmann::json& j) const
 	{
@@ -114,6 +120,11 @@ namespace BigBox
 			nlohmann::json materialJson;
 			m_material.Save(materialJson);
 			components.push_back(materialJson);
+		}
+		if (m_camera != nullptr) {
+			nlohmann::json cameraJson;
+			m_camera->Save(cameraJson);
+			components.push_back(cameraJson);
 		}
 		j["Components"] = components;
 	}
@@ -155,11 +166,20 @@ namespace BigBox
 				if (m_primitive == nullptr)
 					BB_WARN("'%s' has an unknown shape '%s'", m_name.c_str(), shape.c_str());
 			}
+			else if (type == static_cast<int>(ComponentType::Camera)) {
+				AddCameraComponent()->Load(component);
+			}
 			else
 			{
 				BB_WARN("'%s' has an unknown component", m_name.c_str());
 			}
 		}
+	}
+
+	CameraComponent* GameObject::AddCameraComponent() {
+		if (m_camera == nullptr)
+			m_camera = std::make_unique<CameraComponent>();
+		return m_camera.get();
 	}
 
 
