@@ -12,6 +12,11 @@
 #include <filesystem>
 #include <algorithm>
 #include <assimp/config.h>
+#include <unordered_map>
+#include <fstream>
+#include <nlohmann/json.hpp>
+#include <cstdint>
+#include <cstring>
 
 #include "Core/FileUtils.h"
 #include "Render/Mesh.h"
@@ -30,6 +35,8 @@ namespace BigBox
 		aiProcess_GenSmoothNormals |
 		aiProcess_JoinIdenticalVertices |
 		aiProcess_SortByPType;
+
+	static std::unordered_map<std::string, std::weak_ptr<Mesh>> s_meshCache;
 
 	class ConsoleLogStream : public Assimp::LogStream
 	{
@@ -149,12 +156,16 @@ namespace BigBox
 		return nullptr;
 	}
 
-	static void ProcessNode(const aiNode& node, const aiScene& scene, const std::string& fileName,
-							std::vector<std::shared_ptr<Mesh>>& meshes,
-							const std::vector<std::shared_ptr<Texture>>& textures,
-							std::vector<ImportedMesh>& outMeshes,
-							float globalScale,
-							int axis)
+	void ProcessNode(
+		aiNode& node,
+		const aiScene& scene,
+		const std::string& fileName,
+		std::vector<std::shared_ptr<Mesh>>& meshes,
+		std::vector<std::shared_ptr<Texture>>& textures,
+		std::vector<ImportedMesh>& outMeshes,
+		const std::string& modelCacheKey,
+		float globalScale,
+		int axis)
 	{
 		for (unsigned int i = 0; i < node.mNumMeshes; ++i)
 		{
@@ -164,8 +175,21 @@ namespace BigBox
 				continue;
 
 			if (meshes[meshIndex] == nullptr)
-				meshes[meshIndex] = CreateMesh(source, globalScale, axis);
+			{
+				std::string meshKey = modelCacheKey + "#" +
+					std::to_string(meshIndex);
 
+				auto cachedMesh = s_meshCache.find(meshKey);
+
+				if (cachedMesh != s_meshCache.end())
+					meshes[meshIndex] = cachedMesh->second.lock();
+
+				if (meshes[meshIndex] == nullptr)
+				{
+					meshes[meshIndex] = CreateMesh(source, globalScale, axis);
+					s_meshCache[meshKey] = meshes[meshIndex];
+				}
+			}
 			ImportedMesh imported;
 			imported.name = node.mName.length > 0 ? node.mName.C_Str() : source.mName.C_Str();
 			if (imported.name.empty())
@@ -176,7 +200,8 @@ namespace BigBox
 		}
 
 		for (unsigned int i = 0; i < node.mNumChildren; ++i)
-			ProcessNode(*node.mChildren[i], scene, fileName, meshes, textures, outMeshes, globalScale, axis);
+			ProcessNode(*node.mChildren[i], scene, fileName,
+				meshes, textures, outMeshes, modelCacheKey, globalScale, axis);
 	}
 
 	void ModelImporter::InitLibrary()
@@ -192,6 +217,50 @@ namespace BigBox
 	void ModelImporter::ShutdownLibrary()
 	{
 		Assimp::DefaultLogger::kill();
+	}
+
+	ModelImportSettings ModelImporter::LoadImportSettings(const std::string& path) 
+	{
+		ModelImportSettings settings;
+
+		std::string metaPath = path + ".meta";
+		std::ifstream metaFile(metaPath);
+
+		if (!metaFile.is_open())
+			return settings;
+
+		nlohmann::json meta = nlohmann::json::parse(
+			metaFile, nullptr, false);
+
+		if (meta.is_discarded() || !meta.is_object())
+			return settings;
+
+		if (meta.contains("globalScale") && meta["globalScale"].is_number())
+		{
+			float value = meta["globalScale"].get<float>();
+
+			if (value > 0.0f)
+				settings.globalScale = value;
+		}
+
+		if (meta.contains("axis") && meta["axis"].is_number_integer())
+		{
+			int value = meta["axis"].get<int>();
+
+			if (value == 0 || value == 1)
+				settings.axis = value;
+		}
+
+		if (meta.contains("ignoreCameras") && meta["ignoreCameras"].is_boolean())
+			settings.ignoreCameras = meta["ignoreCameras"].get<bool>();
+
+		if (meta.contains("ignoreLights") && meta["ignoreLights"].is_boolean())
+			settings.ignoreLights = meta["ignoreLights"].get<bool>();
+
+		if (meta.contains("useLibrary") && meta["useLibrary"].is_boolean())
+			settings.useLibrary = meta["useLibrary"].get<bool>();
+
+		return settings;
 	}
 
 	bool ModelImporter::GenerateLibrary()
@@ -262,6 +331,143 @@ namespace BigBox
 				if (error)
 					success = false;
 			}
+			else
+			{
+				fs::remove(destination.string() + ".meta", error);
+
+				if (error)
+					success = false;
+			}
+		}
+		
+		// Remove models from Library that no longer exist in Assets
+		if (fs::exists(libraryPath))
+		{
+			for (const auto& entry : fs::recursive_directory_iterator(libraryPath))
+			{
+				if (!entry.is_regular_file())
+					continue;
+
+				std::string extension = entry.path().extension().string();
+
+				std::transform(extension.begin(), extension.end(),
+					extension.begin(),
+					[](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+
+				if (extension != ".fbx" &&
+					extension != ".obj" &&
+					extension != ".gltf" &&
+					extension != ".glb" &&
+					extension != ".dae" &&
+					extension != ".3ds")
+					continue;
+
+				fs::path relativePath = fs::relative(entry.path(), libraryPath);
+				fs::path originalAsset = assetsPath / relativePath;
+
+				// Find models that no longer exist in Assets
+				if (fs::exists(libraryPath))
+				{
+					std::vector<fs::path> obsoleteModels;
+
+					// First, collect obsolete models
+					for (const auto& entry : fs::recursive_directory_iterator(libraryPath))
+					{
+						if (!entry.is_regular_file())
+							continue;
+
+						std::string extension = entry.path().extension().string();
+
+						std::transform(
+							extension.begin(),
+							extension.end(),
+							extension.begin(),
+							[](unsigned char c)
+							{
+								return static_cast<char>(std::tolower(c));
+							});
+
+						if (extension != ".fbx" &&
+							extension != ".obj" &&
+							extension != ".gltf" &&
+							extension != ".glb" &&
+							extension != ".dae" &&
+							extension != ".3ds")
+						{
+							continue;
+						}
+
+						fs::path relativePath =
+							fs::relative(entry.path(), libraryPath);
+
+						fs::path originalAsset =
+							assetsPath / relativePath;
+
+						if (!fs::exists(originalAsset))
+							obsoleteModels.push_back(entry.path());
+					}
+
+					// Then, remove obsolete models and their metadata
+					for (const fs::path& model : obsoleteModels)
+					{
+						std::error_code error;
+
+						fs::remove(model, error);
+
+						if (error)
+						{
+							BB_ERROR("Could not remove obsolete model: %s",
+								model.string().c_str());
+
+							success = false;
+							continue;
+						}
+
+						error.clear();
+
+						fs::remove(model.string() + ".meta", error);
+
+						if (error)
+						{
+							BB_ERROR("Could not remove obsolete model metadata: %s",
+								model.string().c_str());
+
+							success = false;
+						}
+					}
+				}
+			}
+		}
+
+		// Remove empty directories from Library
+		if (fs::exists(libraryPath))
+		{
+			std::vector<fs::path> directories;
+
+			for (const auto& entry : fs::recursive_directory_iterator(libraryPath))
+			{
+				if (entry.is_directory())
+					directories.push_back(entry.path());
+			}
+
+			// Process deeper directories first
+			std::sort(directories.begin(), directories.end(),
+				[](const fs::path& a, const fs::path& b)
+				{
+					return a.native().size() > b.native().size();
+				});
+
+			for (const auto& directory : directories)
+			{
+				std::error_code error;
+				fs::remove(directory, error);
+
+				if (error)
+				{
+					BB_WARN("Could not remove empty Library directory: %s",
+						directory.string().c_str());
+				}
+			}
 		}
 
 		BB_LOG("Model Library generation completed");
@@ -310,7 +516,25 @@ namespace BigBox
 
 		std::vector<std::shared_ptr<Mesh>> meshes(scene->mNumMeshes);
 		const size_t previousCount = outMeshes.size();
-		ProcessNode(*scene->mRootNode, *scene, FileUtils::GetFileNameWithoutExtension(path), meshes, textures, outMeshes, settings.globalScale, settings.axis);
+		std::string modelCacheKey =
+			std::filesystem::absolute(path).lexically_normal().string();
+
+		std::uint32_t scaleBits = 0;
+
+		static_assert(sizeof(scaleBits) == sizeof(settings.globalScale));
+
+		std::memcpy(
+			&scaleBits,
+			&settings.globalScale,
+			sizeof(scaleBits));
+
+		modelCacheKey += "_" + std::to_string(scaleBits);		modelCacheKey += "_" + std::to_string(settings.axis);
+		modelCacheKey += settings.ignoreCameras ? "_1" : "_0";
+		modelCacheKey += settings.ignoreLights ? "_1" : "_0";
+		ProcessNode(*scene->mRootNode, *scene,
+			FileUtils::GetFileNameWithoutExtension(path),
+			meshes, textures, outMeshes, modelCacheKey,
+			settings.globalScale, settings.axis);
 
 		BB_LOG("Model '%s' imported: %u meshes, %u materials",
 			FileUtils::GetFileName(path).c_str(), scene->mNumMeshes, scene->mNumMaterials);

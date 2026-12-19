@@ -182,7 +182,17 @@ namespace BigBox
 		}
 	}
 
-	GameObject* Scene::LoadModel(const std::string& path, const ModelImportSettings& settings)
+	GameObject* Scene::LoadModel(const std::string& path)
+	{
+		ModelImportSettings settings =
+			ModelImporter::LoadImportSettings(path);
+
+		return LoadModel(path, settings);
+	}
+
+	GameObject* Scene::LoadModel(
+		const std::string& path,
+		const ModelImportSettings& settings) 
 	{
 		// Generate the model copy inside Library
 		std::filesystem::path sourcePath =
