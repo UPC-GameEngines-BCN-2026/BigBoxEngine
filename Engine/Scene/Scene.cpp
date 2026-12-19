@@ -29,10 +29,10 @@
 namespace BigBox
 {
 
-	static const char* MESH_VERTEX_SHADER_PATH   = "Data/Shaders/mesh.vert";
-	static const char* MESH_FRAGMENT_SHADER_PATH = "Data/Shaders/mesh.frag";
-	static const char* LINE_VERTEX_SHADER_PATH   = "Data/Shaders/basic.vert";
-	static const char* LINE_FRAGMENT_SHADER_PATH = "Data/Shaders/basic.frag";
+	static const char* MESH_VERTEX_SHADER_PATH   = "Assets/Shaders/mesh.vert";
+	static const char* MESH_FRAGMENT_SHADER_PATH = "Assets/Shaders/mesh.frag";
+	static const char* LINE_VERTEX_SHADER_PATH   = "Assets/Shaders/basic.vert";
+	static const char* LINE_FRAGMENT_SHADER_PATH = "Assets/Shaders/basic.frag";
 
 	static const glm::vec3 FACE_NORMALS_COLOR(0.13f, 0.75f, 0.75f);
 	static const glm::vec3 VERTEX_NORMALS_COLOR(0.6f, 0.9f, 0.65f);

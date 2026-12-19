@@ -13,13 +13,14 @@
 #include "Editor/EditorSettings.h"
 #include "Editor/EditorWindow.h"
 #include "Editor/Selection.h"
+#include "Core/Application.h"
 
 namespace BigBoxEditor
 {
 
     class AboutWindow;
 
-    // from Data/Config/help_menu.json
+    // from Assets/Config/help_menu.json
     struct HelpMenuItem
     {
         std::string label;
@@ -30,15 +31,15 @@ namespace BigBoxEditor
 
     enum class ImportSource { DragAndDrop, FileDialog };
 
-    class Editor
+    class Editor : public BigBox::Layer
     {
     public:
 
-        bool Init(const BigBox::EngineContext& context, const char* glslVersion);
-        void ProcessEvent(const SDL_Event& event);
-        void Update();
-        void Render();
-        void Shutdown();
+        bool Init(const BigBox::EngineContext& context) override;
+        void ProcessEvent(const SDL_Event& event) override;
+        void Update() override;
+        void Render() override;
+        void Shutdown() override;
 
         bool WantsToQuit() const { return m_wantsToQuit; }
         const BigBox::EngineInfo& GetEngineInfo() const { return m_engineInfo; }

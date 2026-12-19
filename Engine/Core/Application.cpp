@@ -145,6 +145,47 @@ namespace BigBox
         SDL_Quit();
     }
 
+    int Application::Run(Layer& layer) {
+        Log::CaptureSDLLogs();
+        if (!Init("BigBoxEngine", 1280, 720))
+            return -1;
+
+        if (!layer.Init(m_context))
+        {
+            BB_ERROR("Error initialising the layer");
+            Shutdown();
+            return -1;
+        }
+
+        while (m_running)
+        {
+            SDL_Event event;
+            while (PollEvent(event))
+                layer.ProcessEvent(event);
+
+            if (!IsMinimized())
+            {
+                layer.Update();
+                if (layer.WantsToQuit())
+                    Quit();
+                BeginFrame();
+                layer.Render();
+                Present();
+            }
+            else
+            {
+                SDL_Delay(10);
+            }
+            EndFrame();
+        }
+
+        layer.Shutdown();
+        Shutdown();
+        return 0;
+    }
+
+
+
     bool Application::PollEvent(SDL_Event& event)
     {
         if (!SDL_PollEvent(&event))
