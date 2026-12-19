@@ -19,6 +19,7 @@ When the engine starts, the "Street Environment" scene (Assets/Resources/Street/
     - Screen
     - Game
     - Assets
+    - Resources
     - Header Menu
 
 ### Configuration Window
@@ -46,9 +47,15 @@ The Console window is used to log relevant information: from informing of change
 
 ### Hierarchy
 
-In the Hierarchy window the user can see, select, reorganise and/or delete gameObjects.
+In the Hierarchy window the user can see, select, create, reorganise and/or delete gameObjects.
 
     - To select, simply left-click on the gameObject. Left-clicking on an empty space deselects it.
+    - To create, right-click on an empty space of the window. A pop-up will appear with two buttons:
+        - "Create Empty": creates an empty gameObject at the root of the scene.
+        - "Create Empty Child": creates an empty gameObject as a child of the selected one (only available if there is one selected).
+    The user can also right-click on a gameObject and use "Create Empty Child" to create a child of that gameObject. The new 
+    gameObject is selected automatically. Empty gameObjects are named "GameObject", "GameObject 1", "GameObject 2"... and a new child
+    is placed at the origin of its parent.
     - To delete, right-click on the gameObject. A pop-up will appear with a "Delete" button. The user can also left-click the
     gameObject and use the Delete key.
     - To reorganise, left-click the intended gameObject and drag to its target position. The target can be another gameObject,
@@ -70,6 +77,7 @@ In the Inspector window, the user can modify the transform components of any sel
 
 To load a model, drag any fbx from any folder and drop them on the engine window. When a loaded model is selected:
     - Mesh: Shows mesh name, number of vértices and triangles, uvs and vertex colors.
+        - References: how many users the mesh has right now (see Resources).
         - Vertex normals: draws the normal of every vertex.
         - Face normals: draws the normal of every triangle from its center.
     - Material:
@@ -77,7 +85,7 @@ To load a model, drag any fbx from any folder and drop them on the engine window
         - Use checkers texture (instead of the albedo)
         - Min filter: Nearest , linear or one of the 4 mipmap filters.
         - Nearest mag filter: switches magnification between linear and nearest.
-        - A preview of the albedo texture, with its path and size.
+        - A preview of the albedo texture, with its path, size and number of references.
 
 The Camera is a component too. Any gameObject can get one with the "Add Camera Component" button, and it can be removed with the "X" of its header. When a gameObject has a Camera component, the user can modify:
     - Field of view (vertical, in degrees)
@@ -150,15 +158,27 @@ When a file is selected, the user can:
         - Models: Global scale, Axis (Y Up or Z Up), Ignore Cameras, Ignore Lights, and the source (Assets original or Library imported).
     - Import a model into the scene with the "Import Model" button, using the import settings shown.
 
+### Resources
+
+The Resources window shows every mesh and texture that is loaded in memory right now, so the user can see the reference counting working. It has two lists, Meshes and Textures, each with the number of loaded resources and a table with:
+
+    - Name: the name of the mesh or texture.
+    - References: how many users the resource has. For example, if three gameObjects use the same texture, it is loaded only once
+    and the window shows it with 3 references.
+    - Path: the file in /Library the resource was loaded from (hover it to see the full path).
+
+When no gameObject uses a resource anymore (for example, after deleting them), it is freed and disappears from the list.
+
 ### Header Menu
 
 The Header Menu is not a window per se, but it contains buttons that lead to other, real, windows or lets interact with them. The buttons in the Header Menu are:
 
     - File: 
         - "Save Scene" (shortcut Ctrl + S) and "Load Scene" (shortcut Ctrl + O): explained in Scene Serialization.
-        - "Add": takes to three other buttons: "New Primitive Object", which allows adding default Sphere, Cube, Cylinder and/or Pyramid;
-        "Camera", which adds a new gameObject with a Camera component; and "Import Model" (shortcut Ctrl + I), which allows as of now
-        only to import .fbx files that spawn at position(0,0,0), rotation(0,0,0), scale(1,1,1).
+        - "Add": takes to other buttons: "New Primitive Object", which allows adding default Sphere, Cube, Cylinder and/or Pyramid;
+        "Create Empty" and "Create Empty Child", which work the same as in the Hierarchy; "Camera", which adds a new gameObject with a
+        Camera component; and "Import Model" (shortcut Ctrl + I), which allows as of now only to import .fbx files that spawn at
+        position(0,0,0), rotation(0,0,0), scale(1,1,1).
         - "Exit" (shortcut Alt + F4).
     - View: this buttons lets the user toggle which windows (all which were previously explored) are active. The configuration starts 
     closed, while the rest are on default open. "Show all" and "Hide all" open or close all of them at once.
@@ -195,4 +215,9 @@ On start, the engine creates the /Library folder and imports into it every textu
 
 Every file in /Library saves the date and size of its source file in /Assets. If the source changes, or a file in /Library is missing, it is generated again from /Assets and its .meta file.
 
-Meshes and textures use reference counting: a mesh or texture is only once in memory, no matter how many gameObjects use it, and it is freed when no gameObject uses it anymore.
+Meshes and textures use reference counting: a mesh or texture is only once in memory, no matter how many gameObjects use it, and it is freed when no gameObject uses it anymore. The number of references can be seen in the Resources window and in the Mesh and Material sections of the Inspector.
+
+## Additional Comments
+
+    - The octree is rebuilt every frame, so gameObjects that move are always in the right node.
+    - While playing the simulation, nothing moves on its own yet (there are no scripts). Start / Stop saves and restores the scene, so the user can make changes while playing and see them undone when stopping.
