@@ -36,9 +36,6 @@ namespace BigBox
 	{
 		void InitLibrary();
 		void ShutdownLibrary();
-		bool GenerateLibrary();
-
-		ModelImportSettings LoadImportSettings(const std::string& path);
 
 		bool Import(const std::string& path, std::vector<ImportedMesh>& outMeshes);
 	}

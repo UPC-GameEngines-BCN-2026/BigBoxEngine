@@ -6,8 +6,6 @@
 #include <functional>
 #include <utility>
 
-
-
 namespace BigBoxEditor
 {
 	AssetsWindow::AssetsWindow(std::function<void(const std::string&,
