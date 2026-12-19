@@ -28,9 +28,27 @@ namespace BigBox
 
     bool Application::Init(const char* title, int width, int height)
     {
+        if (!SDL_Init(SDL_INIT_VIDEO))
+        {
+            BB_ERROR("SDL_Init error: %s", SDL_GetError());
+            return false;
+        }
+
+        const char* basePath = SDL_GetBasePath();
+
+        if (basePath == nullptr)
+        {
+            BB_ERROR("Could not obtain executable path");
+            SDL_Quit();
+            return false;
+        }
+
+        std::filesystem::current_path(basePath);
+        SDL_free(const_cast<char*>(basePath));
+
         std::error_code error;
         std::filesystem::path libraryPath =
-            std::filesystem::path(BIGBOX_PROJECT_ROOT) / "Library";
+            std::filesystem::path() / "Library";
 
         std::filesystem::create_directories(libraryPath, error);
 
@@ -43,11 +61,6 @@ namespace BigBox
 
         BB_LOG("Library folder ready: %s", libraryPath.string().c_str());
 
-        if (!SDL_Init(SDL_INIT_VIDEO))
-        {
-            BB_ERROR("SDL_Init error: %s", SDL_GetError());
-            return false;
-        }
         const int sdlVersion = SDL_GetVersion();
         BB_LOG("SDL %d.%d.%d initialised", SDL_VERSIONNUM_MAJOR(sdlVersion), SDL_VERSIONNUM_MINOR(sdlVersion), SDL_VERSIONNUM_MICRO(sdlVersion));
 
