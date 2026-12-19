@@ -27,6 +27,7 @@
 #include "Scene/SceneSerializer.h"
 #include "Core/Simulation.h"
 #include "Core/Log.h"
+#include "Core/Application.h"
 
 namespace BigBoxEditor {
 
@@ -40,7 +41,7 @@ namespace BigBoxEditor {
         { "Scene Files", "scene" }
     };
 
-    bool Editor::Init(const BigBox::EngineContext& context, const char* glslVersion)
+    bool Editor::Init(const BigBox::EngineContext& context)
     {
         m_context = context;
 
@@ -55,7 +56,7 @@ namespace BigBoxEditor {
 
         if (!ImGui_ImplSDL3_InitForOpenGL(m_context.window, m_context.glContext))
             return false;
-        if (!ImGui_ImplOpenGL3_Init(glslVersion))
+        if (!ImGui_ImplOpenGL3_Init(BigBox::Application::GLSL_VERSION))
             return false;
         BB_LOG("ImGui %s initialised (SDL3 + OpenGL3 backends)", IMGUI_VERSION);
 
