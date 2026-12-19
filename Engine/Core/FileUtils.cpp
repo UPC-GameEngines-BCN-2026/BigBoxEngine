@@ -29,6 +29,55 @@ namespace BigBox
         return SDL_GetPathInfo(path.c_str(), &info) && info.type == SDL_PATHTYPE_FILE;
     }
 
+    bool FileUtils::SaveFile(const std::string& path, const std::string& data)
+    {
+        std::string directory = GetDirectory(path);
+        if (directory != "")
+        {
+            directory.pop_back();
+            if (directory != "")
+                SDL_CreateDirectory(directory.c_str());
+        }
+
+        return SDL_SaveFile(path.c_str(), data.data(), data.size());
+    }
+
+    bool FileUtils::GetFileStamp(const std::string& path, long long& outTime, long long& outSize)
+    {
+        SDL_PathInfo info;
+        if (!SDL_GetPathInfo(path.c_str(), &info))
+            return false;
+
+        outTime = info.modify_time;
+        outSize = info.size;
+        return true;
+    }
+
+    std::string FileUtils::MakeRelative(const std::string& path)
+    {
+        char* current = SDL_GetCurrentDirectory();
+        if (current == nullptr)
+            return path;
+        std::string folder = current;
+        SDL_free(current);
+
+        std::string result = path;
+        for (int i = 0; i < folder.size(); i++)
+        {
+            if (folder[i] == '\\')
+                folder[i] = '/';
+        }
+        for (int i = 0; i < result.size(); i++)
+        {
+            if (result[i] == '\\')
+                result[i] = '/';
+        }
+
+        if (result.size() > folder.size() && result.substr(0, folder.size()) == folder)
+            return result.substr(folder.size());
+        return path;
+    }
+
     std::string FileUtils::GetExtension(const std::string& path)
     {
         const std::string fileName = GetFileName(path);

@@ -29,7 +29,32 @@ namespace BigBoxEditor {
 			DrawMesh(*gameObject);
 			DrawMaterial(*gameObject);
 		}
+
+		if (gameObject->GetCameraComponent() != nullptr)
+			DrawCamera(*gameObject);
+		else if (ImGui::Button("Add Camera Component"))
+			gameObject->AddCameraComponent();
+
 	}
+
+	void InspectorWindow::DrawCamera(BigBox::GameObject& gameObject) {
+		bool isVisible = true;
+		const bool expanded = ImGui::CollapsingHeader("Camera", &isVisible, ImGuiTreeNodeFlags_DefaultOpen); // has an "X" to remove it
+		if (!isVisible) {
+			gameObject.RemoveCameraComponent();
+			BB_LOG("Camera component removed from %s", gameObject.GetName().c_str());
+			return;
+		}
+		if (!expanded)
+			return;
+
+		BigBox::CameraComponent& camera = *gameObject.GetCameraComponent();
+		ImGui::DragFloat("Field of view", &camera.fov, 0.5f, 1.0f, 179.0f);
+		ImGui::DragFloat("Near plane", &camera.nearPlane, 0.01f, 0.01f, camera.farPlane - 0.01f);
+		ImGui::DragFloat("Far plane", &camera.farPlane, 0.5f, camera.nearPlane + 0.01f, 10000.0f);
+		ImGui::TextDisabled("Looks down the local -Z axis. Move/rotate it with the Transform.");
+	}
+
 
 	void InspectorWindow::DrawMesh(BigBox::GameObject& gameObject) {
 		if (!ImGui::CollapsingHeader("Mesh", ImGuiTreeNodeFlags_DefaultOpen)) {
@@ -41,6 +66,7 @@ namespace BigBoxEditor {
 		ImGui::Text("Name: %s", mesh.GetName().c_str());
 		ImGui::Text("Vertices: %d", mesh.GetVertexCount());
 		ImGui::Text("Triangles: %d", mesh.GetTriangleCount());
+		ImGui::Text("References: %ld", meshComponent.mesh.use_count());
 		ImGui::Text("Normals: %s  UVs: %s  Colors: %s",
 			mesh.HasNormals() ? "yes" : "no",
 			mesh.HasTexCoords() ? "yes" : "no",
@@ -67,6 +93,7 @@ namespace BigBoxEditor {
 		}
 
 		ImGui::TextWrapped("Albedo: %s", albedo->GetPath().c_str());
+		ImGui::Text("References: %ld", material.albedo.use_count());
 		ImGui::Text("Size: %d x %d", albedo->GetWidth(), albedo->GetHeight());
 
 		const char* filters[] = { "Nearest", "Linear", "Nearest Mipmap Nearest", "Linear Mipmap Nearest", "Nearest Mipmap Linear", "Linear Mipmap Linear" };

@@ -1,10 +1,14 @@
 # BigBoxEngine
 
-BigBoxEngine is a C++ built game engine using SDL3, ImGui, OpenGL, nlohmann json parser, assimp and DevIL. The game is developed by a team of students at UPC-CITM:
+BigBoxEngine is a C++ built game engine using SDL3, ImGui, ImGuizmo, OpenGL, glm, nlohmann json parser, assimp and DevIL. The game is developed by a team of students at UPC-CITM:
     
     - Biel Cadenas Benedicto,
     - José Tur de Zarandieta,
     - Alba Fernández Hernández.
+
+GitHub page of the project: https://github.com/UPC-GameEngines-BCN-2026/BigBoxEngine
+
+When the engine starts, the "Street Environment" scene (Assets/Resources/Street/Street environment_V01.FBX) is loaded automatically, together with a default Camera GameObject.
 
 ## Windows
 
@@ -13,6 +17,8 @@ BigBoxEngine is a C++ built game engine using SDL3, ImGui, OpenGL, nlohmann json
     - Hierarchy
     - Inspector
     - Screen
+    - Game
+    - Assets
     - Header Menu
 
 ### Configuration Window
@@ -42,13 +48,14 @@ The Console window is used to log relevant information: from informing of change
 
 In the Hierarchy window the user can see, select, reorganise and/or delete gameObjects.
 
-    - To select, simply left-click on the gameObject.
+    - To select, simply left-click on the gameObject. Left-clicking on an empty space deselects it.
     - To delete, right-click on the gameObject. A pop-up will appear with a "Delete" button. The user can also left-click the
     gameObject and use the Delete key.
     - To reorganise, left-click the intended gameObject and drag to its target position. The target can be another gameObject,
-    which will make the former a child of the latter. 
+    which will make the former a child of the latter. Dropping it on the empty space below the list makes it a root object again.
         - Deleting the parent will delete the child.
         - Deleting the child will not delete the parent.
+        - A gameObject cannot be made a child of one of its own children.
     - Select a GameObject before dropping  texture.
 
 
@@ -59,6 +66,7 @@ In the Inspector window, the user can modify the transform components of any sel
         - Transforming the parent (from either the Inspector window or the Screen window) will transform the child proportionate to the
         parent. The parent will be transformed relative to the whole scene, while the child will be transformed relative to the parent.
         - Transforming the child will not transform the parent.
+        - The "Reset Transform" button sets the gameObject back to position(0,0,0), rotation(0,0,0), scale(1,1,1).
 
 To load a model, drag any fbx from any folder and drop them on the engine window. When a loaded model is selected:
     - Mesh: Shows mesh name, number of vértices and triangles, uvs and vertex colors.
@@ -69,6 +77,15 @@ To load a model, drag any fbx from any folder and drop them on the engine window
         - Use checkers texture (instead of the albedo)
         - Min filter: Nearest , linear or one of the 4 mipmap filters.
         - Nearest mag filter: switches magnification between linear and nearest.
+        - A preview of the albedo texture, with its path and size.
+
+The Camera is a component too. Any gameObject can get one with the "Add Camera Component" button, and it can be removed with the "X" of its header. When a gameObject has a Camera component, the user can modify:
+    - Field of view (vertical, in degrees)
+    - Near plane
+    - Far plane
+
+    The camera looks down the local -Z axis of its gameObject, so to move or rotate it the user just has to modify its Transform
+    (from the Inspector or with the gizmo in the Screen window).
 
 ### Screen
 
@@ -82,26 +99,100 @@ The camera movement is quite simple and works depending on the scene, not on the
     
     - E and Q to control vertical movement.
     
-    - Right click and hold on the Screen Window to rotate.
+    - Right click and hold on the Screen Window to rotate. While holding it, WASD moves the camera FPS-style. Hold Shift to move twice as fast.
     
     - Alt + Left Click to orbit.
     
     - Zoom in and out with the mouse wheel.
+
+    - F to focus the camera on the selected gameObject.
     
 
-With th following buttons, the user can select a gameObject directly from the scene without needing to use the Hierarchy window. This was done by creating a raycast that should fall inside a bounding Aabb box to select the gameObject. The user can also freely move the camera.
+With the following buttons, the user can select a gameObject directly from the scene without needing to use the Hierarchy window. This was done by creating a raycast that should fall inside a bounding Aabb box to select the gameObject. The user can also freely move the camera.
     - Translate (shortcut T): the user can move the selected gameObject using an ImGuizmo. The user may modify only one or any combination of x,y,z axis coordinates simultaneously.
     - Rotate (shortcut R): the user can rotate the selected gameObject using an ImGuizmo. The user may only modify one or all axis simultaneously.
     - Scale (shortcut K): the user can scale the selected gameObject using an ImGuizmo. The user may modify only one axis simultaneously.
+    - Hold Ctrl while using the gizmo to snap (0.5 units when translating, 15 degrees when rotating, 0.1 when scaling).
+
+Mouse picking: left-clicking on the scene casts a ray from the camera through the mouse position. The octree gives the gameObjects whose AABB is hit by the ray, and then each of them is tested exactly in its own local space, so the closest one is selected. Clicking on empty space deselects.
+
+The "Culling / Debug" button opens a pop-up with these options:
+
+    - Frustum culling: gameObjects whose AABB is outside the camera frustum are not drawn.
+    - Use octree: the frustum culling and the mouse picking use the octree instead of checking every gameObject.
+    - Cull scene view with game camera: the Screen window is culled with the game camera's frustum instead of its own, so the user can 
+    see from outside which objects the game camera is discarding.
+    - Draw bounding boxes: draws the AABB of every gameObject. Green ones are inside the frustum, red ones are culled.
+    - Draw game camera frustum: draws the frustum of the game camera in yellow.
+    - Draw octree: draws the nodes of the octree in blue.
+
+Next to the button, the counter "Drawn: X / Y" shows how many gameObjects are being drawn out of the total.
+
+### Game
+
+The Game window renders the scene from the point of view of the Camera component (the first gameObject in the scene with one). It uses frustum culling and the octree the same way the Screen window does. If there is no camera in the scene, the window tells the user to add one from File > Add > Camera.
+
+### Assets
+
+The Assets window shows all the files inside the Assets folder. It has two columns:
+
+    - Left: a folder tree of the whole Assets folder.
+    - Right: the content of the current folder. Folders are shown as [Folder], and files as [Texture], [Model], [Code] or [File].
+        - Click a folder to open it. The "Back" button and the navigation bar on top (Assets > folder > ...) let the user go back.
+
+When a file is selected, the user can:
+
+    - Delete it with the "Delete Asset" button (a pop-up asks for confirmation). Its .meta file and its entry in /Library are deleted too.
+    - Delete the current folder with "Delete Current Folder". The same folder inside /Library is deleted as well.
+    - Change its import settings, saved in a .meta file next to the asset by clicking "Save Import Settings":
+        - Textures: Min filter, Mag filter, Wrapping (Repeat, Clamp to Edge, Mirrored Repeat), Flip X and Flip Y, and the source
+        (Assets original or Library imported).
+        - Models: Global scale, Axis (Y Up or Z Up), Ignore Cameras, Ignore Lights, and the source (Assets original or Library imported).
+    - Import a model into the scene with the "Import Model" button, using the import settings shown.
 
 ### Header Menu
 
 The Header Menu is not a window per se, but it contains buttons that lead to other, real, windows or lets interact with them. The buttons in the Header Menu are:
 
-    - File: this button includes the "Exit" button (shortcut Alt + F4) and the "Add" button. The latter takes to two other buttons: 
-    "New Primitive Object", which allows adding default Sphere, Cube, Cylinder and/or Pyramid; and "Import Model", which allows as of 
-    now only to import .fbx files that spawn at position(0,0,0), rotation(0,0,0), scale(1,1,1). The importable files possible to import 
-    using this button is to be updated in future releases.
+    - File: 
+        - "Save Scene" (shortcut Ctrl + S) and "Load Scene" (shortcut Ctrl + O): explained in Scene Serialization.
+        - "Add": takes to three other buttons: "New Primitive Object", which allows adding default Sphere, Cube, Cylinder and/or Pyramid;
+        "Camera", which adds a new gameObject with a Camera component; and "Import Model" (shortcut Ctrl + I), which allows as of now
+        only to import .fbx files that spawn at position(0,0,0), rotation(0,0,0), scale(1,1,1).
+        - "Exit" (shortcut Alt + F4).
     - View: this buttons lets the user toggle which windows (all which were previously explored) are active. The configuration starts 
-    closed, while the rest are on default open.
+    closed, while the rest are on default open. "Show all" and "Hide all" open or close all of them at once.
     - Help: includes buttons that link to the GitHub documentation, Report a bug and Download latest release. The "About" button opens a window with the specificactions of the project, members and organization.
+    - Start / Pause / Stop: explained in Simulation.
+
+## Simulation (Start / Pause / Stop)
+
+In the middle of the Header Menu there are three buttons that control the simulation:
+
+    - Start: saves the current state of the scene and starts the simulation. The time running is shown in green next to the buttons.
+    - Pause: pauses the simulation. The time is shown in yellow, and the Start button becomes "Resume".
+    - Stop: stops the simulation and the scene goes back to the state it had when Start was pressed. Any change made while playing 
+    (moving, deleting or creating gameObjects...) is undone. The selected gameObject stays selected.
+
+Scenes cannot be saved or loaded while the simulation is playing or paused.
+
+## Scene Serialization
+
+The whole scene can be saved to a .scene file (a JSON file) and loaded back:
+
+    - Save Scene (Ctrl + S): opens a dialog to choose where to save it. If the name has no .scene extension, it is added.
+    - Load Scene (Ctrl + O): opens a dialog to choose a .scene file. A pop-up asks for confirmation, since the current scene will be discarded.
+
+The file stores the editor camera, and for every gameObject its name, UID, parent UID, transform, primitive type, mesh, material and camera component. When loading, the hierarchy is rebuilt using the UIDs.
+
+## Library (Custom File Format)
+
+On start, the engine creates the /Library folder and imports into it every texture inside /Assets. Models are imported the first time they are loaded. After that, the engine reads them from /Library instead of using assimp or DevIL again, so the .fbx files are not needed for running the scene.
+
+    - Library/Model/*.model: a JSON file per model, with its meshes, transforms, materials and textures.
+    - Library/Meshes/*.mesh: our own binary format, with the vertices, indices and whether it has normals, uvs and colors.
+    - Library/Textures/*.tex: our own binary format, with the size and the pixels of the texture.
+
+Every file in /Library saves the date and size of its source file in /Assets. If the source changes, or a file in /Library is missing, it is generated again from /Assets and its .meta file.
+
+Meshes and textures use reference counting: a mesh or texture is only once in memory, no matter how many gameObjects use it, and it is freed when no gameObject uses it anymore.

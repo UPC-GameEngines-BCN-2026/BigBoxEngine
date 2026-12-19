@@ -6,7 +6,8 @@
 
 #include "Editor/EditorWindow.h"
 #include "Resources/ModelImporter.h"
-
+#include "Core/EngineContext.h"
+#include "Core/EngineInfo.h"
 
 namespace BigBoxEditor
 {
@@ -14,10 +15,9 @@ namespace BigBoxEditor
     {
     public:
         explicit AssetsWindow(
-            std::function<void(const std::string&,
-                               const BigBox::ModelImportSettings&)> onImportModel);
+            std::function<void(const std::string&, const BigBox::ModelImportSettings&)> onImportModel);
+        AssetsWindow(const BigBox::EngineContext& context, const BigBox::EngineInfo& info);
 
-        bool ImportDroppedFile(const std::string& sourcePath);
 
     protected:
         void DrawContent() override;
@@ -46,7 +46,6 @@ namespace BigBoxEditor
 		void DrawFolderTree(const std::filesystem::path& path);
         void DeleteSelectedAsset();
 
-        std::function<void(const std::string&,
-                           const BigBox::ModelImportSettings&)> m_onImportModel;
+        std::function<void(const std::string&, const BigBox::ModelImportSettings&)> m_onImportModel;
     };
 }

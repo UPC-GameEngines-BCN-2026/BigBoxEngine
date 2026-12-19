@@ -1,7 +1,11 @@
 #pragma once	
 
+#include <memory>
+
 #include <glad/glad.h>
 #include <glm/glm.hpp>
+
+#include "Primitives/PrimitivesType.h"
 
 namespace BigBox
 {
@@ -28,8 +32,8 @@ namespace BigBox
 		glm::vec3 m_aabbMax{ 0.5f };
 
 		// Relative to the working directory (project root)
-		static constexpr const char* VERTEX_SHADER_PATH   = "Data/Shaders/basic.vert";
-		static constexpr const char* FRAGMENT_SHADER_PATH = "Data/Shaders/basic.frag";
+		static constexpr const char* VERTEX_SHADER_PATH   = "Assets/Shaders/basic.vert";
+		static constexpr const char* FRAGMENT_SHADER_PATH = "Assets/Shaders/basic.frag";
 
 		Primitive();
 
@@ -47,5 +51,7 @@ namespace BigBox
 		GLuint m_ebo = 0;
 		GLsizei m_indexCount = 0;
 	};
+
+	std::unique_ptr<Primitive> CreatePrimitive(PrimitiveType type);
 
 } // namespace BigBox

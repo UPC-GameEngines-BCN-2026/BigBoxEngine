@@ -15,6 +15,7 @@ namespace BigBoxEditor
 		void DrawContent() override;
 	private:
 
+		void DrawCamera(BigBox::GameObject& gameObject);
 		void DrawTransform(BigBox::GameObject& gameObject);
 		void DrawMesh(BigBox::GameObject& gameObject);
 		void DrawMaterial(BigBox::GameObject& gameObject);

@@ -1,6 +1,7 @@
 #pragma once
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
+#include <nlohmann/json_fwd.hpp>
 
 namespace BigBox {
 	struct Transform {
@@ -21,5 +22,8 @@ namespace BigBox {
 		}
 
 		void SetTransformMatrix(const glm::mat4& matrix);
+
+		void Save(nlohmann::json& j) const;
+		void Load(const nlohmann::json& j);
 	};
 }

@@ -1,5 +1,7 @@
 #include "Camera/Camera.h"
 
+#include "Core/JsonUtils.h"
+
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/constants.hpp>
 #include <cmath>
@@ -14,7 +16,7 @@ namespace BigBox
         m_height(height),
         m_fov(45.0f),
         m_nearPlane(0.1f),
-        m_farPlane(100.0f)
+        m_farPlane(1000.0f)
     {
 
 	    glm::vec3 direction = glm::normalize(m_target - m_position);
@@ -195,5 +197,21 @@ namespace BigBox
         
 		m_position = m_target - direction * distance; //Move around the target
 	}
+
+    void Camera::Save(nlohmann::json& j) const
+    {
+        j["Position"] = JsonUtils::Vec3ToJson(m_position);
+        j["Target"] = JsonUtils::Vec3ToJson(m_target);
+        j["Yaw"] = m_yaw;
+        j["Pitch"] = m_pitch;
+    }
+
+    void Camera::Load(const nlohmann::json& j)
+    {
+        m_position = JsonUtils::GetVec3(j, "Position", m_position);
+        m_target = JsonUtils::GetVec3(j, "Target", m_target);
+        m_yaw = JsonUtils::GetFloat(j, "Yaw", m_yaw);
+        m_pitch = JsonUtils::GetFloat(j, "Pitch", m_pitch);
+    }
 
 } // namespace BigBox
