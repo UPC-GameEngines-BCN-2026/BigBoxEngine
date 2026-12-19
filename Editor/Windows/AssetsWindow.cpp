@@ -214,6 +214,31 @@ namespace BigBoxEditor
 			ImGui::Text("Selected Asset:");
 			ImGui::Text("%s", m_selectedAsset.filename().string().c_str());
 
+			if (ImGui::Button("Delete Asset"))
+			{
+				ImGui::OpenPopup("Delete Assets");
+			}
+
+			if (ImGui::BeginPopupModal("Delete Assets", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+			{
+				ImGui::Text("Are you sure you want ti delete this asset?");
+
+				if (ImGui::Button("Yes"))
+				{
+					DeleteSelectedAsset();
+					ImGui::CloseCurrentPopup();
+				}
+
+				ImGui::SameLine();
+
+				if (ImGui::Button("Cancel"))
+				{
+					ImGui::CloseCurrentPopup();
+				}
+
+				ImGui::EndPopup();
+			}
+
 			std::string extension = m_selectedAsset.extension().string();
 
 			//Texture import settings
@@ -396,5 +421,59 @@ namespace BigBoxEditor
 				ImGui::TreePop();
 			}
 		}
+	}
+
+	void AssetsWindow::DeleteSelectedAsset()
+	{
+		if (m_selectedAsset.empty()) return;
+
+		std::error_code error;
+
+		//Get the asset path relative to assets
+		std::filesystem::path relativePath =
+			m_selectedAsset.lexically_relative(m_assetsPath);
+
+		if (relativePath.empty() || *relativePath.begin() == "..")
+			return;
+
+		//Determine the corresponding Library path
+		std::filesystem::path libraryPath =
+			m_assetsPath.parent_path() / "Library" / relativePath;
+
+		//Imported textures --> stored as PNG
+		std::string extension = m_selectedAsset.extension().string();
+
+		if (extension == ".png" || extension == ".jpg" ||
+			extension == ".jpeg" || extension == ".tga" ||
+			extension == ".dds" || extension == ".bmp")
+		{
+			libraryPath.replace_extension(".png");
+		}
+
+		//Delete og asset
+		std::filesystem::remove(m_selectedAsset, error);
+
+		if (error)
+		{
+			BB_ERROR("Could not delete asset: %s", error.message().c_str());
+			return;
+		}
+
+		//Delete og meta file
+		error.clear();
+		std::filesystem::remove(m_selectedAsset.string() + ".meta", error);
+
+		//Delete imported Library resource
+		error.clear();
+		std::filesystem::remove(libraryPath.string(), error);
+
+		//Delete Library meta file
+		error.clear();
+		std::filesystem::remove(libraryPath.string() + ".meta", error);
+
+		//Clear selection
+		m_selectedAsset.clear();
+
+		BB_LOG("Asset deleted succesfully =)");
 	}
 }

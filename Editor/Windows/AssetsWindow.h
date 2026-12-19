@@ -42,6 +42,7 @@ namespace BigBoxEditor
         bool m_modelUseLibrary = false;
 
 		void DrawFolderTree(const std::filesystem::path& path);
+        void DeleteSelectedAsset();
 
         std::function<void(const std::string&,
                            const BigBox::ModelImportSettings&)> m_onImportModel;

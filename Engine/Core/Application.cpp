@@ -79,10 +79,6 @@ namespace BigBox
         SDL_GL_SetSwapInterval(1);
 
         //Generate imported textures inside Library
-        if (!Texture::GenerateLibrary())
-        {
-            BB_ERROR("Some textures could not be imported into Library");
-        }
 
         if (!gladLoadGLLoader((GLADloadproc)SDL_GL_GetProcAddress))
         {
