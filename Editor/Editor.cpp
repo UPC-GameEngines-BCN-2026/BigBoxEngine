@@ -22,6 +22,7 @@
 #include "Scene/GameObject.h"
 #include "Scene/Scene.h"
 #include "Scene/SceneSerializer.h"
+#include "Core/Simulation.h"
 #include "Core/Log.h"
 
 namespace BigBoxEditor {
@@ -222,13 +223,29 @@ namespace BigBoxEditor {
 
     }
 
+    bool Editor::CanUseSceneFiles()
+    {
+        if (m_context.simulation->IsStopped() == false)
+        {
+            BB_WARN("Stop the simulation before saving or loading a scene");
+            return false;
+        }
+        return true;
+    }
+
     void Editor::OpenSaveSceneDialog()
     {
+        if (CanUseSceneFiles() == false)
+            return;
+
         SDL_ShowSaveFileDialog(OnSaveSceneDialogClosed, this, m_context.window, SCENE_FILTERS, 1, m_assetsFolder.c_str());
     }
 
     void Editor::OpenLoadSceneDialog()
     {
+        if (CanUseSceneFiles() == false)
+            return;
+
         SDL_ShowOpenFileDialog(OnLoadSceneDialogClosed, this, m_context.window, SCENE_FILTERS, 1, m_assetsFolder.c_str(), false);
     }
 
@@ -269,6 +286,11 @@ namespace BigBoxEditor {
             m_saveScenePath = "";
             m_loadScenePath = "";
         }
+
+        if (savePath == "" && loadPath == "")
+            return;
+        if (CanUseSceneFiles() == false)
+            return;
 
         if (savePath != "")
         {
@@ -386,7 +408,72 @@ namespace BigBoxEditor {
             DrawFileMenu();
             DrawViewMenu();
             DrawHelpMenu();
+            DrawSimulationButtons();
             ImGui::EndMainMenuBar();
+        }
+    }
+
+    void Editor::DrawSimulationButtons()
+    {
+        BigBox::Simulation& simulation = *m_context.simulation;
+        const BigBox::SimulationState state = simulation.GetState();
+
+        bool stopped = false;
+        bool playing = false;
+        bool paused = false;
+        if (state == BigBox::SimulationState::Stopped)
+            stopped = true;
+        else if (state == BigBox::SimulationState::Playing)
+            playing = true;
+        else
+            paused = true;
+
+        ImGui::SetCursorPosX(ImGui::GetWindowWidth() * 0.5f - 100.0f);
+
+        bool startClicked = false;
+        bool pauseClicked = false;
+        bool stopClicked = false;
+
+        ImGui::BeginDisabled(playing);
+        startClicked = ImGui::Button(paused ? "Resume###Start" : "Start###Start", ImVec2(60.0f, 0.0f));
+        ImGui::EndDisabled();
+
+        ImGui::BeginDisabled(playing == false);
+        pauseClicked = ImGui::Button("Pause", ImVec2(60.0f, 0.0f));
+        ImGui::EndDisabled();
+
+        ImGui::BeginDisabled(stopped);
+        stopClicked = ImGui::Button("Stop", ImVec2(60.0f, 0.0f));
+        ImGui::EndDisabled();
+
+        if (playing == true)
+            ImGui::TextColored(ImVec4(0.3f, 0.9f, 0.3f, 1.0f), "Playing %.2f s", simulation.GetTime());
+        if (paused == true)
+            ImGui::TextColored(ImVec4(1.0f, 0.8f, 0.2f, 1.0f), "Paused %.2f s", simulation.GetTime());
+
+        if (startClicked == true)
+            simulation.Start();
+        if (pauseClicked == true)
+            simulation.Pause();
+        if (stopClicked == true)
+            StopSimulation();
+    }
+
+    void Editor::StopSimulation()
+    {
+        unsigned int selectedUID = 0;
+        if (m_selection.gameObject != nullptr)
+            selectedUID = m_selection.gameObject->GetUID();
+
+        m_selection.gameObject = nullptr;
+        ImGui::ClearDragDrop();
+        m_context.simulation->Stop();
+
+        const auto& gameObjects = m_context.scene->GetGameObjects();
+        for (int i = 0; i < gameObjects.size(); i++)
+        {
+            if (gameObjects[i]->GetUID() == selectedUID)
+                m_selection.gameObject = gameObjects[i].get();
         }
     }
 

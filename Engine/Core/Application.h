@@ -12,6 +12,7 @@ namespace BigBox
 {
 
     class Scene;
+    class Simulation;
 
     // Owns the window, the OpenGL context and the engine-wide systems.
     class Application
@@ -49,6 +50,7 @@ namespace BigBox
         FrameTimer             m_timer;
         RenderSettings         m_renderSettings;
         std::unique_ptr<Scene> m_scene;
+        std::unique_ptr<Simulation> m_simulation;
 
         EngineContext m_context;
         bool m_running = false;

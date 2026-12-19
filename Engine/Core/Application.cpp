@@ -9,6 +9,7 @@
 #include "Resources/ModelImporter.h"
 #include "Scene/Scene.h"
 #include "Core/Log.h"
+#include "Core/Simulation.h"
 
 namespace BigBox
 {
@@ -82,11 +83,14 @@ namespace BigBox
         if (m_scene->LoadModel(DEFAULT_MODEL_PATH, true) == nullptr)
             SDL_Log("Could not load the default model '%s'", DEFAULT_MODEL_PATH);
 
+        m_simulation = std::make_unique<Simulation>(*m_scene);
+
         m_context.window    = m_window;
         m_context.glContext = m_glContext;
         m_context.timer     = &m_timer;
         m_context.render    = &m_renderSettings;
         m_context.scene     = m_scene.get();
+        m_context.simulation = m_simulation.get();
 
         m_running = true;
         return true;
@@ -96,6 +100,7 @@ namespace BigBox
     {
         // GL resources must be released while the context still exists
         const bool wasInitialised = m_scene != nullptr;
+        m_simulation.reset();
         m_scene.reset();
         m_context = EngineContext{};
         m_running = false;
@@ -164,6 +169,8 @@ namespace BigBox
     void Application::EndFrame()
     {
         m_timer.EndFrame();
+        if (m_simulation != nullptr)
+            m_simulation->Update(m_timer.GetDeltaTime());
     }
 
 } // namespace BigBox

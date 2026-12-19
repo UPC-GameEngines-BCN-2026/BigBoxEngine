@@ -22,6 +22,9 @@ namespace BigBox
 					  bool hasNormals, bool hasTexCoords, bool hasColors);
 		std::shared_ptr<Mesh> GetMesh(const std::string& path, const std::string& modelSource);
 
+		void KeepMesh(const std::string& path, const std::shared_ptr<Mesh>& mesh);
+		void KeepTexture(const std::shared_ptr<Texture>& texture);
+
 		bool SaveTexture(Texture& texture, const std::string& path);
 		std::shared_ptr<Texture> LoadTexture(const std::string& source);
 		std::shared_ptr<Texture> GetTexture(const std::string& path, const std::string& source, TextureFilter minFilter, TextureFilter magFilter);

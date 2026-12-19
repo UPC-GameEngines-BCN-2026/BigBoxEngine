@@ -62,6 +62,9 @@ namespace BigBoxEditor
         void DrawFileMenu();
         void DrawViewMenu();
         void DrawHelpMenu();
+        void DrawSimulationButtons();
+        void StopSimulation();
+        bool CanUseSceneFiles();
         bool LoadHelpMenu(const char* path);
 		void BuildDefaultDockLayout(ImGuiID dockspaceId);
         

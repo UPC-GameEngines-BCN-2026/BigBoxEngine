@@ -243,6 +243,22 @@ namespace BigBox
 		return mesh;
 	}
 
+	void Library::KeepMesh(const std::string& path, const std::shared_ptr<Mesh>& mesh)
+	{
+		s_meshes[path] = mesh;
+	}
+
+	void Library::KeepTexture(const std::shared_ptr<Texture>& texture)
+	{
+		std::vector<std::weak_ptr<Texture>>& loaded = s_textures[texture->GetLibraryPath()];
+		for (int i = 0; i < loaded.size(); i++)
+		{
+			if (loaded[i].lock() == texture)
+				return;
+		}
+		loaded.push_back(texture);
+	}
+
 	bool Library::SaveTexture(Texture& texture, const std::string& path)
 	{
 		long long time = 0;
