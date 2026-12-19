@@ -26,6 +26,9 @@ namespace BigBox
 		m_meshComponent.mesh = std::move(mesh);
 		m_uid = GenerateUUID();
 	}
+	GameObject::GameObject(std::string name) : m_name(std::move(name)) {
+		m_uid = GenerateUUID();
+	}
 
 	GameObject::~GameObject() = default;
 

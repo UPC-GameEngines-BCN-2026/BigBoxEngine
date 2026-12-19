@@ -22,6 +22,7 @@ namespace BigBox
 	class GameObject
 	{
 	public:
+		explicit GameObject(std::string name);
 		GameObject(std::string name, std::unique_ptr<Primitive> primitive);
 		GameObject(std::string name, std::shared_ptr<Mesh> mesh);
 		~GameObject();

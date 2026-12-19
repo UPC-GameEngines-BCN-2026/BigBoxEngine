@@ -306,8 +306,7 @@ namespace BigBox
 	}
 
 	GameObject* Scene::CreateCamera() {
-		std::shared_ptr<Mesh> noMesh = nullptr; // a bare nullptr is ambiguous between the two GameObject constructors
-		m_gameObjects.push_back(std::make_unique<GameObject>("Camera", noMesh));
+		m_gameObjects.push_back(std::make_unique<GameObject>("Camera"));
 		GameObject* camera = m_gameObjects.back().get();
 		camera->AddCameraComponent();
 		camera->GetTransform().position = glm::vec3(0.0f, 1.0f, 8.0f); // looks down -Z, towards the origin
@@ -341,6 +340,28 @@ namespace BigBox
 		BB_LOG("%s created at (%.2f, %.2f, %.2f)", created->GetName().c_str(), pos.x, pos.y, pos.z);
 		return created;
 	}
+	
+	GameObject* Scene::CreateEmpty(GameObject* parent) {
+		std::string name = "GameObject";
+		if (m_emptyCount > 0)
+			name += " " + std::to_string(m_emptyCount);
+		++m_emptyCount;
+
+		m_gameObjects.push_back(std::make_unique<GameObject>(std::move(name)));
+		GameObject* created = m_gameObjects.back().get();
+
+		if (parent != nullptr)
+		{
+			// keepWorldTransform = false: local transform stays at identity, so the child sits at its parent's origin
+			created->SetParent(parent, false);
+			BB_LOG("%s created as a child of %s", created->GetName().c_str(), parent->GetName().c_str());
+		}
+		else
+		{
+			BB_LOG("%s created", created->GetName().c_str());
+		}
+		return created;
+	}
 
 	void Scene::DestroyGameObject(GameObject* gameObject) {
 		m_octree.Clear();
@@ -371,6 +392,7 @@ namespace BigBox
 		m_gameObjects.clear();
 		for (int i = 0; i < static_cast<int>(PrimitiveType::Count); i++)
 			m_createdCount[i] = 0;
+		m_emptyCount = 0;
 	}
 
 	void Scene::SaveGameObject(const GameObject& gameObject, nlohmann::json& list) const
@@ -392,6 +414,7 @@ namespace BigBox
 		nlohmann::json counts;
 		for (int i = 0; i < static_cast<int>(PrimitiveType::Count); i++)
 			counts[PrimitiveTypeToName(static_cast<PrimitiveType>(i))] = m_createdCount[i];
+		counts["Empty"] = m_emptyCount;
 		j["CreatedCount"] = counts;
 
 		nlohmann::json list = nlohmann::json::array();
@@ -416,6 +439,7 @@ namespace BigBox
 		{
 			for (int i = 0; i < static_cast<int>(PrimitiveType::Count); i++)
 				m_createdCount[i] = JsonUtils::GetInt(*counts, PrimitiveTypeToName(static_cast<PrimitiveType>(i)));
+			m_emptyCount = JsonUtils::GetInt(*counts, "Empty");
 		}
 
 		auto list = j.find("Game Objects");
@@ -427,8 +451,7 @@ namespace BigBox
 
 		for (int i = 0; i < list->size(); i++)
 		{
-			std::shared_ptr<Mesh> noMesh = nullptr;
-			m_gameObjects.push_back(std::make_unique<GameObject>("GameObject", noMesh));
+			m_gameObjects.push_back(std::make_unique<GameObject>("GameObject"));
 			GameObject* gameObject = m_gameObjects.back().get();
 			gameObject->Load((*list)[i]);
 

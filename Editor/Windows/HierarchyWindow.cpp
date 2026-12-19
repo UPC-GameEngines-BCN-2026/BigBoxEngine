@@ -36,14 +36,20 @@ namespace BigBoxEditor
 		if (ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen()) {
 			m_selection.gameObject = gameObject;
 		}
-		//right click with pop-up for delete
+		//right click with pop-up: create child / delete
 		if (ImGui::BeginPopupContextItem()) {
 			m_selection.gameObject = gameObject; //select the object on right click
+			if (ImGui::MenuItem("Create Empty Child")) {
+				m_hasPendingCreate = true;
+				m_createParent = gameObject;
+			}
+			ImGui::Separator();
 			if (ImGui::MenuItem("Delete", "Del")) {
 				toDelete = gameObject;
 			}
 			ImGui::EndPopup();
 		}
+
 		//drag and drop
 		if (ImGui::BeginDragDropSource()) {
 			ImGui::SetDragDropPayload(GAMEOBJECT_PAYLOAD, &gameObject, sizeof(BigBox::GameObject*));
@@ -112,7 +118,24 @@ namespace BigBoxEditor
 				BB_WARN("Can't make %s a child of %s", name, m_dropTarget->GetName().c_str());
 			}
 		}
-
+		//right click on empty space --> create menu
+		if (ImGui::BeginPopupContextWindow("HierarchyContextMenu", ImGuiPopupFlags_MouseButtonRight | ImGuiPopupFlags_NoOpenOverItems)) {
+			if (ImGui::MenuItem("Create Empty")) {
+				m_hasPendingCreate = true;
+				m_createParent = nullptr;
+			}
+			if (ImGui::MenuItem("Create Empty Child", nullptr, false, m_selection.gameObject != nullptr)) {
+				m_hasPendingCreate = true;
+				m_createParent = m_selection.gameObject;
+			}
+			ImGui::EndPopup();
+		}
+		//now safe to create (we're outside the tree loop)
+		if (m_hasPendingCreate) {
+			m_hasPendingCreate = false;
+			m_selection.gameObject = m_scene.CreateEmpty(m_createParent); //select the new object
+			m_createParent = nullptr;
+		}
 
 		//click empty --> deselect
 		if (ImGui::IsWindowHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGui::IsAnyItemHovered()) {

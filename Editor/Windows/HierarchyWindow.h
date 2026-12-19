@@ -22,6 +22,8 @@ namespace BigBoxEditor
 		void DrawGameObjectNode(BigBox::GameObject* gameObject, BigBox::GameObject* &toDelete);
 
 		bool m_hasPendingReparent = false;
+		bool m_hasPendingCreate = false;
+		BigBox::GameObject* m_createParent = nullptr;
 		BigBox::GameObject* m_dragged = nullptr;
 		BigBox::GameObject* m_dropTarget = nullptr;
 

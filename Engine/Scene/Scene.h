@@ -46,6 +46,7 @@ namespace BigBox
 		}
 
 		GameObject* CreateGameObject(PrimitiveType type);
+		GameObject* CreateEmpty(GameObject* parent = nullptr);
 		void DestroyGameObject(GameObject* gameObject);
 
 		GameObject* LoadModel(const std::string& path, bool useNodeTransforms = false, const ModelImportSettings& settings = {});
@@ -78,6 +79,7 @@ namespace BigBox
 		std::vector<std::unique_ptr<GameObject>> m_gameObjects;
 
 		int m_createdCount[static_cast<int>(PrimitiveType::Count)] = {};
+		int m_emptyCount = 0;
 
 		std::unique_ptr<Shader> m_meshShader;
 		std::unique_ptr<Shader> m_lineShader;

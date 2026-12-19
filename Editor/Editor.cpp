@@ -10,8 +10,6 @@
 #include "Editor/Windows/AboutWindow.h"
 #include "Editor/Windows/ConfigurationWindow.h"
 #include "Editor/Windows/ScreenWindow.h"
-#include "Editor/Windows/DemoWindow.h"
-#include "Editor/Windows/DummyWindow.h"
 #include "Editor/Windows/HierarchyWindow.h"
 #include "Editor/Windows/InspectorWindow.h"
 #include "Editor/Windows/ConsoleWindow.h"
@@ -540,6 +538,11 @@ namespace BigBoxEditor {
                     }
                     ImGui::EndMenu();
                 }
+                if (ImGui::MenuItem("Create Empty"))
+                    m_selection.gameObject = m_context.scene->CreateEmpty();
+                if (ImGui::MenuItem("Create Empty Child", nullptr, false, m_selection.gameObject != nullptr))
+                    m_selection.gameObject = m_context.scene->CreateEmpty(m_selection.gameObject);
+                ImGui::Separator();
                 if (ImGui::MenuItem("Camera"))
                     m_selection.gameObject = m_context.scene->CreateCamera();
                 if (ImGui::MenuItem("Import Model (.fbx)", "Ctrl+I"))
