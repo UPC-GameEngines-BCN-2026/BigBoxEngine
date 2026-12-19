@@ -9,11 +9,18 @@
 #include <assimp/scene.h>
 #include <assimp/version.h>
 #include <SDL3/SDL.h>
+#include <filesystem>
+#include <algorithm>
+#include <assimp/config.h>
 
 #include "Core/FileUtils.h"
 #include "Render/Mesh.h"
 #include "Render/Texture.h"
 #include "Core/Log.h"
+
+#ifndef BIGBOX_PROJECT_ROOT
+#define BIGBOX_PROJECT_ROOT "."
+#endif
 
 namespace BigBox
 {
@@ -187,12 +194,107 @@ namespace BigBox
 		Assimp::DefaultLogger::kill();
 	}
 
+	bool ModelImporter::GenerateLibrary()
+	{
+		namespace fs = std::filesystem;
+
+		const fs::path assetsPath =
+			fs::path(BIGBOX_PROJECT_ROOT) / "Assets";
+
+		const fs::path libraryPath =
+			fs::path(BIGBOX_PROJECT_ROOT) / "Library";
+
+		if (!fs::exists(assetsPath))
+		{
+			BB_ERROR("Assets folder does not exist");
+			return false;
+		}
+
+		bool success = true;
+
+		for (const auto& entry : fs::recursive_directory_iterator(assetsPath))
+		{
+			if (!entry.is_regular_file())
+				continue;
+
+			std::string extension = entry.path().extension().string();
+
+			std::transform(extension.begin(), extension.end(),
+				extension.begin(),
+				[](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+
+			if (extension != ".fbx" &&
+				extension != ".obj" &&
+				extension != ".gltf" &&
+				extension != ".glb" &&
+				extension != ".dae" &&
+				extension != ".3ds")
+				continue;
+
+			fs::path relativePath = fs::relative(entry.path(), assetsPath);
+			fs::path destination = libraryPath / relativePath;
+
+			std::error_code error;
+
+			fs::create_directories(destination.parent_path(), error);
+
+			if (!error)
+			{
+				fs::copy_file(entry.path(), destination,
+					fs::copy_options::overwrite_existing, error);
+			}
+
+			if (error)
+			{
+				BB_ERROR("Could not generate model in Library: %s",
+					entry.path().string().c_str());
+				success = false;
+				continue;
+			}
+
+			fs::path metaSource = entry.path().string() + ".meta";
+
+			if (fs::exists(metaSource))
+			{
+				fs::copy_file(metaSource, destination.string() + ".meta",
+					fs::copy_options::overwrite_existing, error);
+
+				if (error)
+					success = false;
+			}
+		}
+
+		BB_LOG("Model Library generation completed");
+
+		return success;
+	}
+
 	bool ModelImporter::Import(const std::string& path, std::vector<ImportedMesh>& outMeshes, const ModelImportSettings& settings)
 	{
 		BB_LOG("Importing model '%s'", path.c_str());
 
 		Assimp::Importer importer;
-		const aiScene* scene = importer.ReadFile(path, IMPORT_FLAGS);
+
+		unsigned int importFlags = IMPORT_FLAGS;
+		unsigned int componentsToRemove = 0;
+
+		if (settings.ignoreCameras)
+			componentsToRemove |= aiComponent_CAMERAS;
+
+		if (settings.ignoreLights)
+			componentsToRemove |= aiComponent_LIGHTS;
+
+		if (componentsToRemove != 0)
+		{
+			importer.SetPropertyInteger(
+				AI_CONFIG_PP_RVC_FLAGS,
+				componentsToRemove);
+
+			importFlags |= aiProcess_RemoveComponent;
+		}
+
+		const aiScene* scene = importer.ReadFile(path, importFlags);
+
 		if (scene == nullptr || scene->mRootNode == nullptr || (scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE) != 0)
 		{
 			BB_ERROR("Could not import '%s': %s", path.c_str(), importer.GetErrorString());

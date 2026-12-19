@@ -30,6 +30,7 @@ namespace BigBox
 	{
 		void InitLibrary();
 		void ShutdownLibrary();
+		bool GenerateLibrary();
 
 		bool Import(const std::string& path,
 			std::vector<ImportedMesh>& outMeshes,
