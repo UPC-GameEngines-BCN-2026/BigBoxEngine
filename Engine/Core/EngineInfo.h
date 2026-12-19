@@ -6,7 +6,7 @@
 namespace BigBox
 {
 
-    // @ Data/Config/engine.json
+    // @ Assets/Config/engine.json
     struct EngineInfo
     {
         std::string              name = "BigBoxEngine";

@@ -11,7 +11,7 @@ file(GLOB_RECURSE ENGINE_CODE CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/*.h")
 
-add_library(Engine STATIC ${ENGINE_CODE} "Scene/GameObject.cpp" "Primitives/PrimitivesType.h" "Scene/Transform.h" "Scene/Transform.cpp" "Render/DebugDraw.h" "Render/DebugDraw.cpp" "Scene/CameraComponent.h" "Scene/CameraComponent.cpp" "Scene/Octree.h")
+add_library(Engine STATIC ${ENGINE_CODE} "Scene/GameObject.cpp" "Primitives/PrimitivesType.h" "Scene/Transform.h" "Scene/Transform.cpp" "Render/DebugDraw.h" "Render/DebugDraw.cpp" "Scene/CameraComponent.h" "Scene/CameraComponent.cpp" "Scene/Octree.h" "Core/Layer.h" "Scene/Component.h")
 
 target_compile_definitions(Engine PRIVATE BIGBOX_PROJECT_ROOT="${CMAKE_SOURCE_DIR}")
 
