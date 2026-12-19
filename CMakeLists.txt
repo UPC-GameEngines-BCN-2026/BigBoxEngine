@@ -6,6 +6,10 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 project (BigBoxEngine VERSION 0.1.0)
 
+add_compile_definitions(
+    BIGBOX_PROJECT_ROOT="${CMAKE_SOURCE_DIR}"
+)
+
 # Disable RTTI and exceptions, use utf-8 encoding for MSVC. Set here so both Engine and Editor get them
 if(MSVC)
     string(REPLACE "/GR" "" CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")

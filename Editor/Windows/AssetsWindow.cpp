@@ -13,7 +13,7 @@ namespace BigBoxEditor
 		: EditorWindow("Assets"),
 		m_onImportModel(std::move(onImportModel))
 	{
-		m_assetsPath = std::filesystem::current_path() / "Assets";
+		m_assetsPath = std::filesystem::path(BIGBOX_PROJECT_ROOT) / "Assets";
 		m_currentPath = m_assetsPath;
 	}
 
@@ -206,6 +206,15 @@ namespace BigBoxEditor
 			}
 		}
 
+		if (m_currentPath != m_assetsPath)
+		{
+			if (ImGui::Button("Delete Current Folder"))
+			{
+				m_selectedAsset = m_currentPath;
+				ImGui::OpenPopup("Delete Asset?");
+			}
+		}
+
 		//Selected Assets Info
 		ImGui::Separator();
 
@@ -225,6 +234,8 @@ namespace BigBoxEditor
 
 				if (ImGui::Button("Yes"))
 				{
+					// Release directory iterator before deleting files
+					itinerator = end;
 					DeleteSelectedAsset();
 					ImGui::CloseCurrentPopup();
 				}
@@ -429,6 +440,8 @@ namespace BigBoxEditor
 
 		std::error_code error;
 
+		std::filesystem::path targetPath = m_selectedAsset;
+
 		//Get the asset path relative to assets
 		std::filesystem::path relativePath =
 			m_selectedAsset.lexically_relative(m_assetsPath);
@@ -436,22 +449,47 @@ namespace BigBoxEditor
 		if (relativePath.empty() || *relativePath.begin() == "..")
 			return;
 
+		//Never delete the Assets root folder
+		if (targetPath == m_assetsPath) return;
+
+		bool isFolder = std::filesystem::is_directory(targetPath);
+
 		//Determine the corresponding Library path
 		std::filesystem::path libraryPath =
 			m_assetsPath.parent_path() / "Library" / relativePath;
 
 		//Imported textures --> stored as PNG
-		std::string extension = m_selectedAsset.extension().string();
-
-		if (extension == ".png" || extension == ".jpg" ||
-			extension == ".jpeg" || extension == ".tga" ||
-			extension == ".dds" || extension == ".bmp")
+		if (!isFolder)
 		{
-			libraryPath.replace_extension(".png");
+			std::string extension = m_selectedAsset.extension().string();
+
+			if (extension == ".png" || extension == ".jpg" ||
+				extension == ".jpeg" || extension == ".tga" ||
+				extension == ".dds" || extension == ".bmp")
+			{
+				libraryPath.replace_extension(".png");
+			}
 		}
 
-		//Delete og asset
-		std::filesystem::remove(m_selectedAsset, error);
+		//Remember parent folder before deleteing
+		std::filesystem::path parentPath = targetPath.parent_path();
+
+		// Delete asset or entire folder
+		error.clear();
+
+		uintmax_t deletedItems = 0;
+
+		if (isFolder)
+			deletedItems = std::filesystem::remove_all(targetPath, error);
+		else
+		{
+			if (std::filesystem::remove(targetPath, error))
+				deletedItems = 1;
+		}
+
+		BB_LOG("Attempting to delete: %s", targetPath.string().c_str());
+		BB_LOG("Directory exists before deletion: %s",
+			std::filesystem::exists(targetPath) ? "YES" : "NO");
 
 		if (error)
 		{
@@ -459,21 +497,51 @@ namespace BigBoxEditor
 			return;
 		}
 
-		//Delete og meta file
-		error.clear();
-		std::filesystem::remove(m_selectedAsset.string() + ".meta", error);
+		BB_LOG("Directory exists after deletion: %s",
+			std::filesystem::exists(targetPath) ? "YES" : "NO");
 
-		//Delete imported Library resource
-		error.clear();
-		std::filesystem::remove(libraryPath.string(), error);
+		if (deletedItems == 0)
+		{
+			BB_ERROR("No files were deleted from: %s", targetPath.string().c_str());
+			return;
+		}
 
-		//Delete Library meta file
-		error.clear();
-		std::filesystem::remove(libraryPath.string() + ".meta", error);
+		// Delete original meta file
+		if (!isFolder)
+		{
+			error.clear();
+			std::filesystem::remove(targetPath.string() + ".meta", error);
+		}
 
-		//Clear selection
+		// Delete corresponding Library resource
+		error.clear();
+
+		if (isFolder)
+			std::filesystem::remove_all(libraryPath, error);
+		else
+			std::filesystem::remove(libraryPath, error);
+
+		if (error)
+		{
+			BB_ERROR("Could not delete Library resource: %s",
+				error.message().c_str());
+		}
+
+		// Delete Library meta file
+		if (!isFolder)
+		{
+			error.clear();
+			std::filesystem::remove(libraryPath.string() + ".meta", error);
+		}
+
+		// Update navigation if a folder was deleted
+		if (isFolder)
+			m_currentPath = parentPath;
+
+		// Clear selection
 		m_selectedAsset.clear();
 
-		BB_LOG("Asset deleted succesfully =)");
+		BB_LOG("Asset deleted successfully =)");
 	}
+	
 }
